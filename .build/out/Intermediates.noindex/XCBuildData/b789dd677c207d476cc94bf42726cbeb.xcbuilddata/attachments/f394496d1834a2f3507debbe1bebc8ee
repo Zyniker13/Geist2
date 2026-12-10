@@ -1,4 +1,0 @@
-module UnicodeNormalization {
-header "UnicodeNormalization-Swift.h"
-export *
-}

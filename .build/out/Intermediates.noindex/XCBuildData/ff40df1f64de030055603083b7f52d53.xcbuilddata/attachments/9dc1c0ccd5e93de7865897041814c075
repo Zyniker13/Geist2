@@ -1,4 +1,0 @@
-module UnicodeCollation {
-header "UnicodeCollation-Swift.h"
-export *
-}
