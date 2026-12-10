@@ -148,7 +148,7 @@ private func settings(for attributes: [String: String]) -> CollationSettings? {
         case "caseFirst":
             return nil // needs the CLDR case weights (M7)
         case "numeric":
-            return nil // numeric ordering not implemented
+            settings.numericOrdering = (value == "on")
         case "maxVariable", "reorder":
             return nil // not implemented in this milestone
         default:
