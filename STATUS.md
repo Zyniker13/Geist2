@@ -20,4 +20,5 @@
 - 2026-12-10: M0 — package skeleton with pinned swift-unicode-normalization 0.1.1; check.sh; CI workflow; vendored DUCET + UCA test files with SOURCE.md; DUCET table generator (string literals); UCA harnesses parse 212,066 lines each; check.sh green; CI green on both platforms.
 - 2026-12-10: M1 — collation elements (NFD → DUCET weights) with longest-match contractions and implicit weights; section-numbered tests; allkeys conformance test passes all 40,467 entries; check.sh green; CI green on both platforms.
 - 2026-12-10: M2 — sort keys, discontiguous contraction matching (blocking context), implicit-weight pairs (families, Han, unassigned); NON_IGNORABLE_SHORT passes every line; seeded-string invariants hold; check.sh green.
-- 2026-12-10: M3 — variable weighting (shifted, blanked, shift-trimmed); SHIFTED_SHORT passes every line; check.sh green.
+- 2026-12-10: M3 — variable weighting (shifted, blanked, shift-trimmed); SHIFTED_SHORT passes every line; check.sh green; CI green on both platforms.
+- 2026-12-10: M4 — CLDR root collation table + conformance harnesses; both CLDR files pass every line; check.sh green.
