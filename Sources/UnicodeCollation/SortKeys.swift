@@ -67,7 +67,8 @@ public func sortKey(_ string: String,
 public func buildSortKey(from elements: [CollationElement],
                          string: String,
                          strength: Strength,
-                         variable: VariableWeighting) -> [UInt8] {
+                         variable: VariableWeighting,
+                         backwardsSecondary: Bool = false) -> [UInt8] {
     var quads: [(UInt16, UInt16, UInt16, UInt16)] = []
     quads.reserveCapacity(elements.count)
     var afterVariable = false
@@ -100,7 +101,8 @@ public func buildSortKey(from elements: [CollationElement],
         }
     }
     return emitLevels(quads, elements: elements, string: string,
-                      strength: strength, variable: variable)
+                      strength: strength, variable: variable,
+                      backwardsSecondary: backwardsSecondary)
 }
 
 /// Emit the level separators and weights for the quadruples, then the
@@ -116,7 +118,8 @@ func emitLevels(_ quads: [(UInt16, UInt16, UInt16, UInt16)],
                 elements: [CollationElement],
                 string: String,
                 strength: Strength,
-                variable: VariableWeighting) -> [UInt8] {
+                variable: VariableWeighting,
+                backwardsSecondary: Bool = false) -> [UInt8] {
     // Split the quadruples into fields at U+FFFE. U+FFFE has the fixed
     // lowest primary weight 0200 and starts a new field; the separator
     // itself is not part of any field's weights.
@@ -159,18 +162,33 @@ func emitLevels(_ quads: [(UInt16, UInt16, UInt16, UInt16)],
                 key.append(0x00)
                 key.append(0x00)
             }
-            for quad in field {
-                let weight: UInt16
-                switch level {
-                case 1: weight = quad.0
-                case 2: weight = quad.1
-                case 3: weight = quad.2
-                default: weight = quad.3
+            // Backwards secondary (UTS #10 D46): the level-2 weights are
+            // scanned in reversed order within each U+FFFE-separated
+            // segment, so the accents sort from the back of the string
+            // to the front.
+            if backwardsSecondary && level == 2 {
+                for quad in field.reversed() {
+                    let weight = quad.1
+                    if weight != 0 {
+                        key.append(UInt8(weight >> 8))
+                        key.append(UInt8(weight & 0xFF))
+                        emitted = true
+                    }
                 }
-                if weight != 0 {
-                    key.append(UInt8(weight >> 8))
-                    key.append(UInt8(weight & 0xFF))
-                    emitted = true
+            } else {
+                for quad in field {
+                    let weight: UInt16
+                    switch level {
+                    case 1: weight = quad.0
+                    case 2: weight = quad.1
+                    case 3: weight = quad.2
+                    default: weight = quad.3
+                    }
+                    if weight != 0 {
+                        key.append(UInt8(weight >> 8))
+                        key.append(UInt8(weight & 0xFF))
+                        emitted = true
+                    }
                 }
             }
         }
@@ -180,17 +198,43 @@ func emitLevels(_ quads: [(UInt16, UInt16, UInt16, UInt16)],
         }
     }
 
-    // Identical level: the NFD code points (UTS #10 7.4).
+    // Identical level: the NFD code points (UTS #10 7.4), interleaved
+    // across the U+FFFE field boundaries like the other levels. U+FFFE
+    // gets a minimal, unique weight below every code point (UTS #10
+    // section 10.1.5, Reserved Weights): the reserved weight 0x00000000
+    // and the code points are offset by one so U+0000 (code point 0)
+    // does not collide with the 0x0000 level separator.
     if strength == .identical {
         key.append(0x00)
         key.append(0x00)
         let nfd = UnicodeNormalization.normalize(string, to: .nfd)
-        for scalar in nfd.unicodeScalars {
-            let v = scalar.value
-            key.append(UInt8((v >> 24) & 0xFF))
-            key.append(UInt8((v >> 16) & 0xFF))
-            key.append(UInt8((v >> 8) & 0xFF))
-            key.append(UInt8(v & 0xFF))
+        let scalars = nfd.unicodeScalars.map { $0.value }
+        // Split into fields at U+FFFE, matching the weight-level fields.
+        var identicalFields: [[UInt32]] = [[]]
+        for scalar in scalars {
+            if scalar == 0xFFFE {
+                identicalFields.append([])
+            } else {
+                identicalFields[identicalFields.count - 1].append(scalar)
+            }
+        }
+        for (fi, field) in identicalFields.enumerated() {
+            if fi > 0 {
+                // The U+FFFE that opened this field emits its reserved
+                // weight 0x00000000, which sorts below every code point
+                // (the code points are offset by one above it).
+                key.append(0x00)
+                key.append(0x00)
+                key.append(0x00)
+                key.append(0x00)
+            }
+            for scalar in field {
+                let v = scalar + 1 // offset above the reserved 0x00000000
+                key.append(UInt8((v >> 24) & 0xFF))
+                key.append(UInt8((v >> 16) & 0xFF))
+                key.append(UInt8((v >> 8) & 0xFF))
+                key.append(UInt8(v & 0xFF))
+            }
         }
         key.append(0x00)
         key.append(0x00)

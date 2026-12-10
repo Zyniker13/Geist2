@@ -44,13 +44,9 @@ public func sortKeyWithSettings(_ string: String,
         elements = collationElements(string, source: source)
     }
     applyCaseFirst(to: &elements, caseFirst: settings.caseFirst)
-    if settings.backwardsSecondary {
-        for i in elements.indices {
-            elements[i].secondary = reverseSecondary(elements[i].secondary)
-        }
-    }
     return buildSortKey(from: elements, string: string,
-                        strength: settings.strength, variable: variable)
+                        strength: settings.strength, variable: variable,
+                        backwardsSecondary: settings.backwardsSecondary)
 }
 
 /// true when `scalar` is a decimal digit (General_Category = Nd). The
@@ -104,15 +100,6 @@ func numericCollationElements(_ string: String, source: CollationSource) -> [Col
     }
     _ = index
     return result
-}
-
-/// Reverse a secondary weight for the backwards-secondary option (UTS
-/// #35 part 5, "Backwards Secondary"). The DUCET's secondary weights
-/// run 0000..01F7; reversing maps w to (0x1F7 - w) within that range,
-/// leaving weights outside it unchanged.
-func reverseSecondary(_ weight: UInt16) -> UInt16 {
-    guard weight != 0, weight <= 0x01F7 else { return weight }
-    return 0x01F7 - weight
 }
 
 /// Apply the case-first option (UTS #35 part 5, "Case First"). The

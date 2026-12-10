@@ -29,7 +29,7 @@ import Testing
         // those code points are not valid Unicode scalars, so a Swift
         // `String` cannot hold them.
         if section.lines.contains(where: { line in
-            line.text.unicodeScalars.contains(Unicode.Scalar(0xFFFE)!) || line.hadSurrogate
+            line.hadSurrogate
         }) { continue }
         var previous: String?
         for (relation, _, text, _) in section.lines {
@@ -139,10 +139,7 @@ private func settings(for attributes: [String: String]) -> CollationSettings? {
             default: return nil
             }
         case "backwards":
-            // Backwards secondary reverses the secondary weights (UTS
-            // #10 section 7.4); the exact reversal range is not verified
-            // against the conformance data yet, so skip its blocks.
-            return nil
+            settings.backwardsSecondary = (value == "on")
         case "caseLevel":
             return nil // needs the CLDR case weights (M7)
         case "caseFirst":
