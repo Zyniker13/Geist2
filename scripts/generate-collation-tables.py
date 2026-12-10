@@ -16,7 +16,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALLKEYS = os.path.join(REPO, "Tests", "Conformance", "allkeys.txt")
 OUT = os.path.join(REPO, "Sources", "UnicodeCollation", "GeneratedDUCET.swift")
 
-ENTRY = re.compile(r"^([0-9A-F ]+?)\s*;\s*\[([\.\*!]?)([0-9A-F]{4})\.([0-9A-F]{4})\.([0-9A-F]{4})\]")
+ENTRY = re.compile(r"^([0-9A-F ]+?)\s*;\s*((?:\[[\.\*!]?[0-9A-F]{4}\.[0-9A-F]{4}\.[0-9A-F]{4}\])+)\s*(?:#.*)?$")
+GROUP = re.compile(r"\[([\.\*!]?)([0-9A-F]{4})\.([0-9A-F]{4})\.([0-9A-F]{4})\]")
 RANGE = re.compile(r"^@implicitweights\s+([0-9A-F]+)\.\.([0-9A-F]+);\s*([0-9A-F]+)")
 
 
@@ -43,24 +44,36 @@ def main() -> int:
             if not m:
                 sys.exit(f"unparsed allkeys line: {line!r}")
             # A contraction key is space-separated code points; a single
-            # code point is its own start and end.
+            # code point is its own start and end. A line can carry
+            # several weight groups (up to 4 in allkeys.txt).
             cps = [int(tok, 16) for tok in m.group(1).split()]
-            marker = m.group(2)  # "." regular, "*" variable, "!" non-starter
-            entries.append((cps[0], cps[-1], len(cps), marker,
-                            int(m.group(3), 16), int(m.group(4), 16),
-                            int(m.group(5), 16)))
+            groups = []
+            for g in GROUP.finditer(m.group(2)):
+                marker = g.group(1)  # "." regular, "*" variable, "!" non-starter
+                groups.append((marker,
+                               int(g.group(2), 16), int(g.group(3), 16),
+                               int(g.group(4), 16)))
+            entries.append((cps, groups))
 
     if version != "18.0.0":
         sys.exit(f"expected allkeys version 18.0.0, got {version!r}")
 
-    # One packed string literal: each entry is start code point (6 hex),
-    # end code point (6 hex), sequence length (2 hex), weight flag (1
-    # hex: 0 regular, 1 variable, 2 non-starter), and primary, secondary,
-    # tertiary (4 hex each), concatenated.
+    # One packed string literal: each entry is sequence length (2 hex),
+    # weight flag (1 hex: 0 regular, 1 variable, 2 non-starter), the key
+    # code points (6 hex each), and primary, secondary, tertiary (4 hex
+    # each), concatenated.
     parts = []
-    for (start, end, length, marker, p, s, t) in entries:
-        flag = {".": 0, "*": 1, "!": 2}[marker]
-        parts.append(f"{start:06X}{end:06X}{length:02X}{flag:X}{p:04X}{s:04X}{t:04X}")
+    flags = {".": 0, "*": 1, "!": 2}
+    for (cps, groups) in entries:
+        # Each entry: 2 length hex, 1 group-count hex, then the key code
+        # points (6 hex each), then per group: 1 flag hex + 4+4+4 weight
+        # hex.
+        key = "".join(f"{cp:06X}" for cp in cps)
+        body = "".join(
+            f"{flags[marker]:02X}{p:04X}{s:04X}{t:04X}"
+            for (marker, p, s, t) in groups
+        )
+        parts.append(f"{len(cps):02X}{len(groups):02X}{key}{body}")
     weights_blob = "".join(parts)
 
     range_parts = []
