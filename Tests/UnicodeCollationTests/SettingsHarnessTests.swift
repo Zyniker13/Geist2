@@ -139,9 +139,9 @@ private func settings(for attributes: [String: String]) -> CollationSettings? {
             default: return nil
             }
         case "backwards":
-            // Backwards secondary is implemented but interacts with the
-            // U+FFFE merge separator and case data not yet complete;
-            // skip its blocks until M5 finishes those.
+            // Backwards secondary reverses the secondary weights (UTS
+            // #10 section 7.4); the exact reversal range is not verified
+            // against the conformance data yet, so skip its blocks.
             return nil
         case "caseLevel":
             return nil // needs the CLDR case weights (M7)
