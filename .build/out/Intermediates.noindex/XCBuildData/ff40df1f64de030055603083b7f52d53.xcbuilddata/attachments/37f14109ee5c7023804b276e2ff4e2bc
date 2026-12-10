@@ -1,0 +1,139 @@
+{
+  "" : {
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization-primary.dia",
+    "emit-module-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization-primary-emit-module.dia",
+    "pch" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization-primary.swiftdeps"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedCCC.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCCC.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCCC.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCCC.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCCC.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCCC.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCCC.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCCC.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCCC~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedCaseFolding.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCaseFolding.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCaseFolding.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCaseFolding.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCaseFolding.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCaseFolding.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCaseFolding.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCaseFolding.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedCaseFolding~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedComposition.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedComposition.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedComposition.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedComposition.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedComposition.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedComposition.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedComposition.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedComposition.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedComposition~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedDecomposition.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedDecomposition.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedDecomposition.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedDecomposition.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedDecomposition.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedDecomposition.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedDecomposition.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedDecomposition.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedDecomposition~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedExclusions.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedExclusions.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedExclusions.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedExclusions.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedExclusions.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedExclusions.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedExclusions.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedExclusions.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedExclusions~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedNFKC_Casefold.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedNFKC_Casefold.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedNFKC_Casefold.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedNFKC_Casefold.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedNFKC_Casefold.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedNFKC_Casefold.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedNFKC_Casefold.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedNFKC_Casefold.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedNFKC_Casefold~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedQC_nfcQC.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfcQC.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfcQC.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfcQC.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfcQC.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfcQC.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfcQC.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfcQC.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfcQC~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedQC_nfdQC.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfdQC.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfdQC.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfdQC.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfdQC.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfdQC.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfdQC.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfdQC.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfdQC~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedQC_nfkcQC.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkcQC.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkcQC.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkcQC.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkcQC.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkcQC.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkcQC.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkcQC.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkcQC~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedQC_nfkdQC.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkdQC.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkdQC.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkdQC.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkdQC.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkdQC.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkdQC.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkdQC.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedQC_nfkdQC~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/GeneratedTables.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedTables.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedTables.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedTables.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedTables.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedTables.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedTables.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedTables.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/GeneratedTables~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/TableDecoding.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/TableDecoding.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/TableDecoding.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/TableDecoding.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/TableDecoding.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/TableDecoding.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/TableDecoding.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/TableDecoding.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/TableDecoding~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/checkouts/swift-unicode-normalization/Sources/UnicodeNormalization/UnicodeNormalization.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization.dia",
+    "index-unit-output-path" : "/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeNormalization.build/Debug/UnicodeNormalization-t.build/Objects-normal/arm64/UnicodeNormalization~partial.swiftmodule"
+  }
+}

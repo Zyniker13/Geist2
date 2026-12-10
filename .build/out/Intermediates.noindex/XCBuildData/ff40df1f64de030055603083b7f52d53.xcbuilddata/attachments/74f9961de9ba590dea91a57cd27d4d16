@@ -1,0 +1,49 @@
+{
+  "" : {
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UnicodeCollationTests-primary.dia",
+    "emit-module-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UnicodeCollationTests-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UnicodeCollationTests-primary-emit-module.dia",
+    "pch" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UnicodeCollationTests-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UnicodeCollationTests-primary.swiftdeps"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/DerivedSources/test_entry_point.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/test_entry_point.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/test_entry_point.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/test_entry_point.dia",
+    "index-unit-output-path" : "/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/test_entry_point.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/test_entry_point.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/test_entry_point.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/test_entry_point.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/test_entry_point~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/Tests/UnicodeCollationTests/PlaceholderTests.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/PlaceholderTests.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/PlaceholderTests.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/PlaceholderTests.dia",
+    "index-unit-output-path" : "/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/PlaceholderTests.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/PlaceholderTests.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/PlaceholderTests.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/PlaceholderTests.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/PlaceholderTests~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/Tests/UnicodeCollationTests/UCAFile.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAFile.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAFile.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAFile.dia",
+    "index-unit-output-path" : "/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAFile.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAFile.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAFile.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAFile.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAFile~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/Tests/UnicodeCollationTests/UCAHarnessTests.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAHarnessTests.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAHarnessTests.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAHarnessTests.dia",
+    "index-unit-output-path" : "/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAHarnessTests.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAHarnessTests.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAHarnessTests.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAHarnessTests.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollationTests-p.build/Objects-normal/arm64/UCAHarnessTests~partial.swiftmodule"
+  }
+}

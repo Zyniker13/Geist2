@@ -1,0 +1,39 @@
+{
+  "" : {
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation-primary.dia",
+    "emit-module-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation-primary-emit-module.dia",
+    "pch" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation-primary.swiftdeps"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/Sources/UnicodeCollation/GeneratedDUCET.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/GeneratedDUCET.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/GeneratedDUCET.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/GeneratedDUCET.dia",
+    "index-unit-output-path" : "/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/GeneratedDUCET.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/GeneratedDUCET.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/GeneratedDUCET.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/GeneratedDUCET.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/GeneratedDUCET~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/Sources/UnicodeCollation/TableDecoding.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/TableDecoding.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/TableDecoding.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/TableDecoding.dia",
+    "index-unit-output-path" : "/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/TableDecoding.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/TableDecoding.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/TableDecoding.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/TableDecoding.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/TableDecoding~partial.swiftmodule"
+  },
+  "/Users/agent/.hermes/profiles/geist2/work/Geist2/Sources/UnicodeCollation/UnicodeCollation.swift" : {
+    "const-values" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation.swiftconstvalues",
+    "dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation.d",
+    "diagnostics" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation.dia",
+    "index-unit-output-path" : "/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation.o",
+    "llvm-bc" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation.bc",
+    "object" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation.o",
+    "swift-dependencies" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation.swiftdeps",
+    "swiftmodule" : "/Users/agent/.hermes/profiles/geist2/work/Geist2/.build/out/Intermediates.noindex/UnicodeCollation.build/Debug/UnicodeCollation-t.build/Objects-normal/arm64/UnicodeCollation~partial.swiftmodule"
+  }
+}

@@ -1,0 +1,11 @@
+# pack-refs with: peeled fully-peeled sorted 
+96a84ea147d397a2dcbfd411722db8178696aa9d refs/heads/claude/freeware-home-1796935513
+df3807ad00d1926c9fa6b8d0e651e6085f6a96de refs/heads/main
+7f1cb6f03a1fae400ca7d17db2526aff4a25ee3b refs/pull/1/head
+8918dd087c62ff59ee08a3d5254c5e43ce6d4875 refs/pull/2/head
+96a84ea147d397a2dcbfd411722db8178696aa9d refs/pull/3/head
+f76f2f7998b14baaebd950449f7fc91fbddb6e03 refs/pull/3/merge
+8c7bb925e055c236a34e727a553bd3e2f205dbb1 refs/tags/v0.1.0
+^9e658bc745c48276fea769e504c12a27f58b2d88
+fe07c954860a104c205818033eb81d03fddee9b2 refs/tags/v0.1.1
+^2642e5953c5e9d112b6ecb998c7a11e79a2d6c7a

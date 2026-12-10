@@ -1,0 +1,17 @@
+Target dependency graph (6 targets)
+Target 'AllIncludingTests' in project 'Aggregate'
+➜ Explicit dependency on target 'UnicodeCollationTests-product' in project 'UnicodeCollation'
+➜ Dependency on target 'UnicodeCollationTests-product' in project 'UnicodeCollation' via transitive dependency through 'UnicodeCollationTests-test-runner'
+➜ Explicit dependency on target 'UnicodeCollation-product' in project 'UnicodeCollation'
+➜ Explicit dependency on target 'UnicodeCollation' in project 'UnicodeCollation'
+Target 'UnicodeCollation-product' in project 'UnicodeCollation'
+➜ Explicit dependency on target 'UnicodeCollation' in project 'UnicodeCollation'
+➜ Explicit dependency on target 'UnicodeNormalization-product' in project 'UnicodeNormalization'
+Target 'UnicodeCollationTests-product' in project 'UnicodeCollation'
+➜ Explicit dependency on target 'UnicodeCollation' in project 'UnicodeCollation'
+➜ Explicit dependency on target 'UnicodeNormalization-product' in project 'UnicodeNormalization'
+Target 'UnicodeCollation' in project 'UnicodeCollation'
+➜ Explicit dependency on target 'UnicodeNormalization-product' in project 'UnicodeNormalization'
+Target 'UnicodeNormalization-product' in project 'UnicodeNormalization'
+➜ Explicit dependency on target 'UnicodeNormalization' in project 'UnicodeNormalization'
+Target 'UnicodeNormalization' in project 'UnicodeNormalization' (no dependencies)
