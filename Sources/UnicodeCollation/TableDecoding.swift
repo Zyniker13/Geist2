@@ -52,6 +52,24 @@ let parsedDUCET: ParsedDUCET = {
     return .parsed(entries: entries, ranges: ranges)
 }()
 
+/// The parsed CLDR root collation (allkeys_CLDR.txt), built once at
+/// first use. Its implicit-weight ranges and non-starters are the same
+/// as the DUCET's; only the weight entries differ.
+let parsedCLDR: ParsedDUCET = {
+    let entries: [DUCETEntry] = decodeEntries(DUCETData.cldrWeightsHex)
+    let ranges: [DUCETRange] = decodeRanges(DUCETData.rangesHex)
+    return .parsed(entries: entries, ranges: ranges)
+}()
+
+/// Which collation table the engine reads (UTS #35 part 5, "Root
+/// Collation").
+public enum CollationSource: Sendable, Equatable {
+    /// The Default Unicode Collation Element Table (allkeys.txt).
+    case ducet
+    /// The CLDR root collation (allkeys_CLDR.txt).
+    case cldrRoot
+}
+
 /// Canonical combining class of a code point, from the packed
 /// non-starter table (UTS #10 section 7.2, D33). Code points not in the
 /// table have ccc 0.

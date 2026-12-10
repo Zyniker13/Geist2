@@ -52,8 +52,9 @@ public enum VariableWeighting: Sendable {
 /// have levels one to three zeroed.
 public func sortKey(_ string: String,
                     strength: Strength = .tertiary,
-                    variable: VariableWeighting = .nonIgnorable) -> [UInt8] {
-    let elements = collationElements(string)
+                    variable: VariableWeighting = .nonIgnorable,
+                    source: CollationSource = .ducet) -> [UInt8] {
+    let elements = collationElements(string, source: source)
 
     // Apply the variable-weighting option to the elements (UTS #10
     // section 4). Each element becomes a quadruple (L1, L2, L3, L4).
@@ -147,9 +148,10 @@ public func sortKey(_ string: String,
 /// Compare two strings at the given strength (UTS #10 section 7.4).
 public func compare(_ a: String, _ b: String,
                     strength: Strength = .tertiary,
-                    variable: VariableWeighting = .nonIgnorable) -> ComparisonResult {
-    let ka = sortKey(a, strength: strength, variable: variable)
-    let kb = sortKey(b, strength: strength, variable: variable)
+                    variable: VariableWeighting = .nonIgnorable,
+                    source: CollationSource = .ducet) -> ComparisonResult {
+    let ka = sortKey(a, strength: strength, variable: variable, source: source)
+    let kb = sortKey(b, strength: strength, variable: variable, source: source)
     if ka == kb { return .orderedSame }
     return lexSortKey(ka, lessThan: kb) ? .orderedAscending : .orderedDescending
 }

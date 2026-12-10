@@ -30,6 +30,19 @@ Each line is a sequence of hex code points; each line must compare less
 than or equal to the next under the stated weighting, as the file header
 and UTS #10 section 9 describe.
 
+## CLDR collation data (Unicode 18.0.0)
+
+From the CLDR repository (`unicode-org/cldr`, `main` branch, whose
+`common/uca/allkeys_CLDR.txt` is `@version 18.0.0`), fetched 2026-12-10:
+
+- `allkeys_CLDR.txt` — the CLDR root collation's collation element table.
+- `CollationTest_CLDR_NON_IGNORABLE.txt` — 210,196 lines.
+- `CollationTest_CLDR_SHIFTED.txt` — 210,196 lines.
+
+The CLDR conformance files carry the expected weights inline
+(`code points ; comment [| L1 L2 | L3 L4 | L5 L6 |]`); the harness checks
+the ordering of adjacent lines under the CLDR root collation.
+
 ## Normalization dependency
 
 `swift-unicode-normalization` is pinned at `exact: "0.1.1"`

@@ -22,11 +22,11 @@ public struct CollationElement: Sendable {
 
 /// The DUCET lookup, built once.
 public enum DUCETLookup: Sendable {
-    /// Single-code-point entries by code point.
-    static let singles: [UInt32: DUCETEntry] = {
+    /// Single-code-point entries by code point, for a source.
+    static func singles(_ source: CollationSource) -> [UInt32: DUCETEntry] {
         var map: [UInt32: DUCETEntry] = [:]
         map.reserveCapacity(40_000)
-        switch parsedDUCET {
+        switch table(source) {
         case .parsed(let entries, _):
             for entry in entries where entry.scalars.count == 1 {
                 map[entry.scalars[0]] = entry
@@ -35,13 +35,13 @@ public enum DUCETLookup: Sendable {
             break
         }
         return map
-    }()
+    }
 
     /// Contraction entries (length >= 2) grouped by their first code
     /// point, longest first for the longest-match rule (UTS #10 7.2).
-    static let contractions: [UInt32: [[UInt32]: DUCETEntry]] = {
+    static func contractions(_ source: CollationSource) -> [UInt32: [[UInt32]: DUCETEntry]] {
         var map: [UInt32: [[UInt32]: DUCETEntry]] = [:]
-        switch parsedDUCET {
+        switch table(source) {
         case .parsed(let entries, _):
             for entry in entries where entry.scalars.count >= 2 {
                 map[entry.scalars[0], default: [:]][entry.scalars] = entry
@@ -50,11 +50,24 @@ public enum DUCETLookup: Sendable {
             break
         }
         return map
-    }()
+    }
 
-    /// The entry for a single code point, or nil.
-    static func entry(for scalar: UInt32) -> DUCETEntry? {
-        singles[scalar]
+    /// The parsed table for a source.
+    static func table(_ source: CollationSource) -> ParsedDUCET {
+        source == .cldrRoot ? parsedCLDR : parsedDUCET
+    }
+
+    /// The default (DUCET) indexes, built once.
+    static let singles = singles(.ducet)
+    static let contractions = contractions(.ducet)
+
+    /// The CLDR root indexes, built once.
+    static let cldrSingles = singles(.cldrRoot)
+    static let cldrContractions = contractions(.cldrRoot)
+
+    /// The entry for a single code point, or nil, for a source.
+    static func entry(for scalar: UInt32, source: CollationSource = .ducet) -> DUCETEntry? {
+        (source == .ducet ? singles : cldrSingles)[scalar]
     }
 
     /// The longest contraction entry whose key matches a prefix of
@@ -68,7 +81,9 @@ public enum DUCETLookup: Sendable {
     /// intervening character B has ccc(B) = 0 or ccc(B) >= ccc(C2)
     /// (D34, D35); the search skips over unblocked non-starters
     /// looking for the next key member.
-    static func longestContraction(_ scalars: [UInt32], from start: Int) -> (DUCETEntry, Int)? {
+    static func longestContraction(_ scalars: [UInt32], from start: Int,
+                                   source: CollationSource = .ducet) -> (DUCETEntry, Int)? {
+        let contractions = source == .ducet ? contractions : cldrContractions
         guard let byKey = contractions[scalars[start]] else { return nil }
         var best: (DUCETEntry, Int)?
         // Try the longest keys first: the DUCET's contractions run up to
@@ -155,13 +170,14 @@ public enum DUCETLookup: Sendable {
 /// section 7.2). The input is normalized to NFD first (section 7.1).
 /// A key with several weight groups contributes one collation element
 /// per group, in order.
-public func collationElements(_ string: String) -> [CollationElement] {
+public func collationElements(_ string: String,
+                              source: CollationSource = .ducet) -> [CollationElement] {
     let nfd = UnicodeNormalization.normalize(string, to: .nfd)
     let scalars = nfd.unicodeScalars.map { UInt32($0.value) }
     var elements: [CollationElement] = []
     var i = 0
     while i < scalars.count {
-        if let (entry, next) = DUCETLookup.longestContraction(scalars, from: i) {
+        if let (entry, next) = DUCETLookup.longestContraction(scalars, from: i, source: source) {
             for weight in entry.weights {
                 elements.append(CollationElement(primary: weight.primary,
                                                  secondary: weight.secondary,
@@ -172,7 +188,7 @@ public func collationElements(_ string: String) -> [CollationElement] {
             i = next
             continue
         }
-        if let entry = DUCETLookup.entry(for: scalars[i]) {
+        if let entry = DUCETLookup.entry(for: scalars[i], source: source) {
             for weight in entry.weights {
                 elements.append(CollationElement(primary: weight.primary,
                                                  secondary: weight.secondary,

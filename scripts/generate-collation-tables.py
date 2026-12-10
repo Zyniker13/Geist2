@@ -14,6 +14,7 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALLKEYS = os.path.join(REPO, "Tests", "Conformance", "allkeys.txt")
+ALLKEYS_CLDR = os.path.join(REPO, "Tests", "Conformance", "allkeys_CLDR.txt")
 UNICODEDATA = os.path.join(REPO, "Tests", "Conformance", "UnicodeData.txt")
 PROPLIST = os.path.join(REPO, "Tests", "Conformance", "PropList.txt")
 OUT = os.path.join(REPO, "Sources", "UnicodeCollation", "GeneratedDUCET.swift")
@@ -23,12 +24,14 @@ GROUP = re.compile("\\[([\\.\\*!]?)([0-9A-F]{4})\\.([0-9A-F]{4})\\.([0-9A-F]{4})
 RANGE = re.compile(r"^@implicitweights\s+([0-9A-F]+)\.\.([0-9A-F]+);\s*([0-9A-F]+)")
 
 
-def main() -> int:
-    entries = []   # (start, end, primary, secondary, tertiary) for weight lines
-    implicit = []  # (start, end, weight) for @implicitweights lines
+def parse_allkeys(path: str):
+    """Parse an allkeys file into (entries, implicit, version). entries is
+    a list of (cps, groups) where groups is a list of
+    (marker, primary, secondary, tertiary)."""
+    entries = []
+    implicit = []
     version = None
-
-    with open(ALLKEYS, encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
             if line.startswith("@version"):
                 version = line.split()[1]
@@ -45,9 +48,6 @@ def main() -> int:
             m = ENTRY.match(line)
             if not m:
                 sys.exit(f"unparsed allkeys line: {line!r}")
-            # A contraction key is space-separated code points; a single
-            # code point is its own start and end. A line can carry
-            # several weight groups (up to 4 in allkeys.txt).
             cps = [int(tok, 16) for tok in m.group(1).split()]
             groups = []
             for g in GROUP.finditer(m.group(2)):
@@ -56,27 +56,37 @@ def main() -> int:
                                int(g.group(2), 16), int(g.group(3), 16),
                                int(g.group(4), 16)))
             entries.append((cps, groups))
+    return entries, implicit, version
 
-    if version != "18.0.0":
-        sys.exit(f"expected allkeys version 18.0.0, got {version!r}")
 
-    # One packed string literal: each entry is sequence length (2 hex),
-    # weight flag (1 hex: 0 regular, 1 variable, 2 non-starter), the key
-    # code points (6 hex each), and primary, secondary, tertiary (4 hex
-    # each), concatenated.
+def pack_weights(entries) -> str:
+    """Pack entries into the weights hex blob. Each entry: 2 length hex,
+    2 group-count hex, the key code points (6 hex each), then per group:
+    2 flag hex + 4+4+4 weight hex."""
     parts = []
     flags = {".": 0, "*": 1, "!": 2}
     for (cps, groups) in entries:
-        # Each entry: 2 length hex, 1 group-count hex, then the key code
-        # points (6 hex each), then per group: 1 flag hex + 4+4+4 weight
-        # hex.
         key = "".join(f"{cp:06X}" for cp in cps)
         body = "".join(
             f"{flags[marker]:02X}{p:04X}{s:04X}{t:04X}"
             for (marker, p, s, t) in groups
         )
         parts.append(f"{len(cps):02X}{len(groups):02X}{key}{body}")
-    weights_blob = "".join(parts)
+    return "".join(parts)
+
+
+def main() -> int:
+    entries, implicit, version = parse_allkeys(ALLKEYS)
+    if version != "18.0.0":
+        sys.exit(f"expected allkeys version 18.0.0, got {version!r}")
+    weights_blob = pack_weights(entries)
+
+    # The CLDR root collation (allkeys_CLDR.txt) reorders some entries
+    # against the DUCET; it is generated the same way into its own blob.
+    cldr_entries, _cldr_implicit, cldr_version = parse_allkeys(ALLKEYS_CLDR)
+    if cldr_version != "18.0.0":
+        sys.exit(f"expected allkeys_CLDR version 18.0.0, got {cldr_version!r}")
+    cldr_weights_blob = pack_weights(cldr_entries)
 
     # Han implicit-weight ranges (UTS #10 section 10.1.3, Table 16).
     # The Unified_Ideograph property (PropList.txt) gives the code
@@ -179,6 +189,10 @@ public enum DUCETData: Sendable {{
     /// primary, secondary, tertiary weight, concatenated.
     static let weightsHex = "{weights_blob}"
 
+    /// Packed entries of the CLDR root collation (allkeys_CLDR.txt),
+    /// same layout as `weightsHex`.
+    static let cldrWeightsHex = "{cldr_weights_blob}"
+
     /// Packed implicit-weight ranges: 6+6 hex digits start, end +
     /// 4 hex digits weight, concatenated.
     static let rangesHex = "{range_blob}"
@@ -192,7 +206,7 @@ public enum DUCETData: Sendable {{
 """
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(source)
-    print(f"wrote {OUT}: {len(entries)} entries, {len(implicit)} ranges")
+    print(f"wrote {OUT}: {len(entries)} entries, {len(implicit)} ranges, {len(cldr_entries)} CLDR entries")
     return 0
 
 
