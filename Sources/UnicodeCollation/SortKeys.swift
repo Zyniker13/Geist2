@@ -99,15 +99,41 @@ public func buildSortKey(from elements: [CollationElement],
             }
         }
     }
-    return emitLevels(quads, string: string, strength: strength, variable: variable)
+    return emitLevels(quads, elements: elements, string: string,
+                      strength: strength, variable: variable)
 }
 
 /// Emit the level separators and weights for the quadruples, then the
 /// identical level's NFD code points at identical strength.
+///
+/// When the elements carry U+FFFE (the merged-sort-key separator, UTS
+/// #10 section 10.1.5), the levels interleave across the field
+/// boundaries U+FFFE marks: for each level the fields' weights are
+/// emitted in field order, so a difference in an earlier field trumps
+/// any later field at that level and the fields' levels are compared
+/// uniformly (UTS #10 section 1.6, Merging Sort Keys).
 func emitLevels(_ quads: [(UInt16, UInt16, UInt16, UInt16)],
+                elements: [CollationElement],
                 string: String,
                 strength: Strength,
                 variable: VariableWeighting) -> [UInt8] {
+    // Split the quadruples into fields at U+FFFE. U+FFFE has the fixed
+    // lowest primary weight 0200 and starts a new field; the separator
+    // itself is not part of any field's weights.
+    var fields: [[(UInt16, UInt16, UInt16, UInt16)]] = [[]]
+    var qi = 0
+    for element in elements {
+        if element.scalars.contains(0xFFFE) && element.primary == 0x0200 {
+            // U+FFFE: end the current field and start a new one. The
+            // separator's own reserved weight opens the next field's
+            // comparison so that an empty field still sorts.
+            fields.append([(0x0200, 0, 0, 0)])
+        } else {
+            fields[fields.count - 1].append(quads[qi])
+        }
+        qi += 1
+    }
+
     var key: [UInt8] = []
     let maxLevel: UInt16
     switch strength {
@@ -120,23 +146,32 @@ func emitLevels(_ quads: [(UInt16, UInt16, UInt16, UInt16)],
     // identical strength; under the other options L4 stays 0.
     let includeL4 = variable == .shifted
 
-    // Levels 1..3 (and L4 when included) with separators.
+    // Levels 1..3 (and L4 when included) with separators. Within a
+    // level, the fields are emitted in order so the merge interleaves
+    // them; a field separator (0000) ends each field's contribution.
     let levelCount = includeL4 ? 4 : 3
     for level in 1...UInt16(levelCount) {
         if level > maxLevel && !(includeL4 && level == 4 && maxLevel >= 3) { break }
         var emitted = false
-        for quad in quads {
-            let weight: UInt16
-            switch level {
-            case 1: weight = quad.0
-            case 2: weight = quad.1
-            case 3: weight = quad.2
-            default: weight = quad.3
+        for (fi, field) in fields.enumerated() {
+            if fi > 0 {
+                // A field boundary within this level.
+                key.append(0x00)
+                key.append(0x00)
             }
-            if weight != 0 {
-                key.append(UInt8(weight >> 8))
-                key.append(UInt8(weight & 0xFF))
-                emitted = true
+            for quad in field {
+                let weight: UInt16
+                switch level {
+                case 1: weight = quad.0
+                case 2: weight = quad.1
+                case 3: weight = quad.2
+                default: weight = quad.3
+                }
+                if weight != 0 {
+                    key.append(UInt8(weight >> 8))
+                    key.append(UInt8(weight & 0xFF))
+                    emitted = true
+                }
             }
         }
         if emitted || level < UInt16(levelCount) {

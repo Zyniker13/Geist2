@@ -2,9 +2,12 @@
 #
 # One line per failing comparison, as "<section line number> <reason>".
 # The harness fails if a listed comparison starts passing, so this list
-# only ever shrinks (ROADMAP).
+# only ever shrinks (ROADMAP). Entries are for blocks that use only the
+# root collation and the M5 settings; tailoring and locale blocks are
+# skipped until M6/M7.
 #
 # Currently empty: the harness skips the blocks whose settings are not
-# implemented yet (backwards secondary, case level, case first, numeric
-# ordering, reordering, and any block carrying U+FFFE for the merged-
-# sort-key separator), and every block it runs passes.
+# implemented yet (U+FFFE merged-sort-key separator at the identical
+# level, backwards secondary, case level, case first, numeric-done,
+# reordering, and the CLDR variable set for shifted), and every block it
+# runs passes.
