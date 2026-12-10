@@ -23,11 +23,20 @@ public struct DUCETEntry: Sendable {
     public let weights: [DUCETWeight]
 }
 
-/// An implicit-weight range (UTS #10 section 10.1).
+/// An implicit-weight range (UTS #10 section 10.1.3).
 public struct DUCETRange: Sendable {
     public let start: UInt32
     public let end: UInt32
+    /// AAAA: the range's base primary weight (kind 0 only).
     public let weight: UInt16
+    /// The script family's base code point (kind 0 only): BBBB =
+    /// (CP - base) | 0x8000.
+    public let base: UInt32
+    /// How to compute the pair: 0 = family (AAAA is `weight`, BBBB =
+    /// (CP - base) | 0x8000); 1 = Han core (AAAA = 0xFB40 + (CP >> 15),
+    /// BBBB = (CP & 0x7FFF) | 0x8000); 2 = Han other (AAAA = 0xFB80 +
+    /// (CP >> 15), same BBBB).
+    public let kind: UInt8
 }
 
 /// The parsed DUCET, built once at first use. `parsedDUCET` memoizes;
@@ -42,6 +51,29 @@ let parsedDUCET: ParsedDUCET = {
     let ranges: [DUCETRange] = decodeRanges(DUCETData.rangesHex)
     return .parsed(entries: entries, ranges: ranges)
 }()
+
+/// Canonical combining class of a code point, from the packed
+/// non-starter table (UTS #10 section 7.2, D33). Code points not in the
+/// table have ccc 0.
+let combiningClasses: [UInt32: UInt8] = {
+    var map: [UInt32: UInt8] = [:]
+    map.reserveCapacity(DUCETData.nonStartersHex.count / 8)
+    var index = DUCETData.nonStartersHex.startIndex
+    while index < DUCETData.nonStartersHex.endIndex {
+        let end = DUCETData.nonStartersHex.index(index, offsetBy: 8)
+        let cp = UInt32(DUCETData.nonStartersHex[index..<DUCETData.nonStartersHex.index(index, offsetBy: 6)], radix: 16)!
+        let ccc = UInt8(DUCETData.nonStartersHex[DUCETData.nonStartersHex.index(index, offsetBy: 6)..<end], radix: 16)!
+        map[cp] = ccc
+        index = end
+    }
+    return map
+}()
+
+/// The canonical combining class of `scalar` (0 when not a combining
+/// mark).
+func canonicalCombiningClass(_ scalar: UInt32) -> UInt8 {
+    combiningClasses[scalar] ?? 0
+}
 
 func decodeEntries(_ hex: String) -> [DUCETEntry] {
     // Each entry: 2 length hex, 1 group-count hex, then length code
@@ -87,19 +119,22 @@ func decodeEntries(_ hex: String) -> [DUCETEntry] {
 }
 
 func decodeRanges(_ hex: String) -> [DUCETRange] {
-    // Each range: 6+6 hex digits start, end + 4 hex digits weight.
+    // Each range: 6+6 hex digits start, end + 4 hex digits weight +
+    // 6 hex digits base + 2 hex digits kind.
     var result: [DUCETRange] = []
-    result.reserveCapacity(hex.count / 16)
+    result.reserveCapacity(hex.count / 24)
     var index = hex.startIndex
     while index < hex.endIndex {
         let chunk = hex[index...]
-        guard chunk.count >= 16 else { break }
-        let end = chunk.index(chunk.startIndex, offsetBy: 16)
+        guard chunk.count >= 24 else { break }
+        let end = chunk.index(chunk.startIndex, offsetBy: 24)
         let s = chunk[chunk.startIndex..<end]
         let start = UInt32(s.prefix(6), radix: 16)!
         let stop = UInt32(s.dropFirst(6).prefix(6), radix: 16)!
         let w = UInt16(s.dropFirst(12).prefix(4), radix: 16)!
-        result.append(DUCETRange(start: start, end: stop, weight: w))
+        let base = UInt32(s.dropFirst(16).prefix(6), radix: 16)!
+        let kind = UInt8(s.dropFirst(22).prefix(2), radix: 16)!
+        result.append(DUCETRange(start: start, end: stop, weight: w, base: base, kind: kind))
         index = end
     }
     return result

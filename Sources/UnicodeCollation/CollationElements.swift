@@ -53,32 +53,92 @@ public enum DUCETLookup: Sendable {
         singles[scalar]
     }
 
-    /// The longest contraction entry whose key is a prefix of `scalars`
-    /// starting at `start`, or nil. `scalars` is the NFD sequence.
+    /// The longest contraction entry whose key matches a prefix of
+    /// `scalars` starting at `start`, or nil. `scalars` is the NFD
+    /// sequence.
+    ///
+    /// This implements UTS #10 section 7.2, steps S2.1 through S2.1.3:
+    /// find the longest contiguous match, then extend it
+    /// discontiguously by skipping unblocked non-starters. A non-
+    /// starter C2 is unblocked with respect to a preceding C1 when no
+    /// intervening character B has ccc(B) = 0 or ccc(B) >= ccc(C2)
+    /// (D34, D35); the search skips over unblocked non-starters
+    /// looking for the next key member.
     static func longestContraction(_ scalars: [UInt32], from start: Int) -> (DUCETEntry, Int)? {
         guard let byKey = contractions[scalars[start]] else { return nil }
         var best: (DUCETEntry, Int)?
         // Try the longest keys first: the DUCET's contractions run up to
         // 3 code points (checked at generation time).
         for length in stride(from: 3, through: 2, by: -1) {
-            guard start + length <= scalars.count else { continue }
-            let key = Array(scalars[start..<(start + length)])
-            if let entry = byKey[key] {
-                if best == nil || length > best!.1 - start {
-                    best = (entry, start + length)
+            // Contiguous match.
+            if start + length <= scalars.count {
+                let key = Array(scalars[start..<(start + length)])
+                if let entry = byKey[key] {
+                    if best == nil || length > best!.1 - start {
+                        best = (entry, start + length)
+                    }
+                }
+            }
+            // Discontiguous match: the key's members appear in order,
+            // skipping unblocked non-starters between them.
+            if let (entry, end) = discontiguousMatch(byKey, scalars: scalars,
+                                                     start: start, length: length) {
+                if best == nil || (end - start) > (best!.1 - start) {
+                    best = (entry, end)
                 }
             }
         }
         return best
     }
 
+    /// Match a contraction key of `length` members against `scalars`
+    /// starting at `start`, skipping unblocked non-starters between
+    /// members (UTS #10 section 7.2, S2.1.1 to S2.1.3). Returns the
+    /// entry and the index just past the last consumed code point, or
+    /// nil.
+    private static func discontiguousMatch(_ byKey: [[UInt32]: DUCETEntry],
+                                           scalars: [UInt32],
+                                           start: Int,
+                                           length: Int) -> (DUCETEntry, Int)? {
+        for (key, entry) in byKey where key.count == length {
+            var i = start + 1 // key[0] already matched at scalars[start]
+            var member = 1
+            while member < key.count && i < scalars.count {
+                if scalars[i] == key[member] {
+                    member += 1
+                    i += 1
+                } else {
+                    let c2 = key[member]
+                    let cccC2 = canonicalCombiningClass(c2)
+                    // D34: the intervening character blocks the match
+                    // when ccc(B) = 0 or ccc(B) >= ccc(C2). Only an
+                    // unblocked non-starter (ccc(B) > 0 and
+                    // ccc(B) < ccc(C2)) may be skipped.
+                    let cccB = canonicalCombiningClass(scalars[i])
+                    guard cccB > 0 && cccB < cccC2 else { break }
+                    i += 1
+                }
+            }
+            if member == key.count {
+                return (entry, i)
+            }
+        }
+        return nil
+    }
+
     /// Implicit weights (UTS #10 section 10.1): the weight for a code
     /// point in one of the @implicitweights ranges, or nil.
     static func implicitWeight(for scalar: UInt32) -> UInt16? {
+        implicitRange(for: scalar)?.weight
+    }
+
+    /// The @implicitweights range containing `scalar`, or nil (UTS #10
+    /// section 10.1.3).
+    static func implicitRange(for scalar: UInt32) -> DUCETRange? {
         switch parsedDUCET {
         case .parsed(_, let ranges):
             for range in ranges where range.start <= scalar && scalar <= range.end {
-                return range.weight
+                return range
             }
         case .unparse:
             break
@@ -117,19 +177,45 @@ public func collationElements(_ string: String) -> [CollationElement] {
             i += 1
             continue
         }
-        if let weight = DUCETLookup.implicitWeight(for: scalars[i]) {
-            elements.append(CollationElement(primary: weight, secondary: 0,
+        if let range = DUCETLookup.implicitRange(for: scalars[i]) {
+            // UTS #10 section 10.1.3: an implicit-weight code point maps
+            // to a pair of collation elements
+            // [.AAAA.0020.0002][.BBBB.0000.0000]. The kind selects the
+            // formula: family ranges use the line's AAAA and
+            // BBBB = (CP - base) | 0x8000; Han core uses
+            // AAAA = 0xFB40 + (CP >> 15); Han other uses
+            // AAAA = 0xFB80 + (CP >> 15); both Han forms use
+            // BBBB = (CP & 0x7FFF) | 0x8000.
+            let aaaa: UInt16
+            let bbbb: UInt16
+            switch range.kind {
+            case 1:
+                aaaa = 0xFB40 + UInt16(scalars[i] >> 15)
+                bbbb = UInt16((scalars[i] & 0x7FFF) | 0x8000)
+            case 2:
+                aaaa = 0xFB80 + UInt16(scalars[i] >> 15)
+                bbbb = UInt16((scalars[i] & 0x7FFF) | 0x8000)
+            default:
+                aaaa = range.weight
+                bbbb = UInt16((scalars[i] - range.base) | 0x8000)
+            }
+            elements.append(CollationElement(primary: aaaa, secondary: 0x0020,
+                                             tertiary: 0x0002, scalars: [scalars[i]]))
+            elements.append(CollationElement(primary: bbbb, secondary: 0,
                                              tertiary: 0, scalars: [scalars[i]]))
             i += 1
             continue
         }
-        // No mapping and no implicit weight: the code point takes an
-        // implicit weight of its own code point value (UTS #10 10.1,
-        // the rule for unassigned code points outside the listed
-        // ranges), at the primary level only.
-        elements.append(CollationElement(primary: UInt16(truncatingIfNeeded: scalars[i]),
-                                         secondary: 0, tertiary: 0,
-                                         scalars: [scalars[i]]))
+        // No mapping and no implicit weight: an unassigned or other code
+        // point (UTS #10 section 10.1.2, Table 16 "Unassigned" row) maps
+        // to the pair [.AAAA.0020.0002][.BBBB.0000.0000] with
+        // AAAA = 0xFBC0 + (CP >> 15) and BBBB = (CP & 0x7FFF) | 0x8000.
+        let aaaa = 0xFBC0 + UInt16(scalars[i] >> 15)
+        let bbbb = UInt16((scalars[i] & 0x7FFF) | 0x8000)
+        elements.append(CollationElement(primary: aaaa, secondary: 0x0020,
+                                         tertiary: 0x0002, scalars: [scalars[i]]))
+        elements.append(CollationElement(primary: bbbb, secondary: 0,
+                                         tertiary: 0, scalars: [scalars[i]]))
         i += 1
     }
     return elements

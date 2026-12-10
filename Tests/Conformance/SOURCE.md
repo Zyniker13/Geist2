@@ -11,6 +11,12 @@ https://www.unicode.org/copyright.html).
   UTS #10 section 6. Fetched 2026-12-10 from
   https://www.unicode.org/Public/UCA/latest/allkeys.txt (the `latest`
   directory serves UCA 18.0.0, per its ReadMe.txt).
+- `UnicodeData.txt` — the Unicode character database, used only for the
+  canonical combining classes (field 3), which the DUCET does not carry.
+  The generator turns the combining marks with a non-zero class into the
+  set of code points a contraction may skip across (UTS #10 section 7.2,
+  S2.1). Fetched 2026-12-10 from
+  https://www.unicode.org/Public/18.0.0/ucd/UnicodeData.txt.
 
 ## UCA conformance tests (Unicode 18.0.0)
 

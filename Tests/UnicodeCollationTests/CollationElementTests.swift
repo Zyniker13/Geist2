@@ -39,24 +39,35 @@ import Testing
 }
 
 @Test func s101_implicitWeightRanges() {
-    // Tangut range 17000..187FF gets implicit weight FB00 (10.1).
+    // Tangut range 17000..187FF maps to the pair
+    // [.AAAA.0020.0002][.BBBB.0000.0000] with AAAA = FB00 and
+    // BBBB = (CP - 0x17000) | 0x8000 (UTS #10 section 10.1.3).
     let elements = collationElements("\u{17000}")
-    #expect(elements.count == 1)
+    #expect(elements.count == 2)
     #expect(elements[0].primary == 0xFB00)
+    #expect(elements[0].secondary == 0x0020)
+    #expect(elements[1].primary == 0x8000)
+    // A later code point in the range orders after U+17000.
+    let later = collationElements("\u{17001}")
+    #expect(later[1].primary == 0x8001)
     // Nushu 1B170..1B2FF gets FB02.
     let nushu = collationElements("\u{1B170}")
     #expect(nushu.first?.primary == 0xFB02)
 }
 
 @Test func s101_unassignedCodePointImplicitWeight() {
-    // A code point with no DUCET entry and no implicit-range weight
-    // takes its own value as the primary weight (10.1, unassigned).
-    // U+0378 is unassigned in Unicode 18.0.0.
+    // An unassigned or other code point maps to the pair
+    // [.AAAA.0020.0002][.BBBB.0000.0000] (UTS #10 section 10.1.2,
+    // Table 16 "Unassigned"): AAAA = 0xFBC0 + (CP >> 15), BBBB =
+    // (CP & 0x7FFF) | 0x8000. U+0378 is unassigned in Unicode 18.0.0.
     let elements = collationElements("\u{0378}")
-    #expect(elements.count == 1)
-    #expect(elements[0].primary == 0x0378)
-    #expect(elements[0].secondary == 0)
-    #expect(elements[0].tertiary == 0)
+    #expect(elements.count == 2)
+    #expect(elements[0].primary == 0xFBC0)
+    #expect(elements[0].secondary == 0x0020)
+    #expect(elements[0].tertiary == 0x0002)
+    #expect(elements[1].primary == 0x8378)
+    #expect(elements[1].secondary == 0)
+    #expect(elements[1].tertiary == 0)
 }
 
 @Test func s72_variableWeightMarkerParsed() {
