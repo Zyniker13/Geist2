@@ -1,0 +1,1 @@
+// The collation library's public entry points live here from M1 onward.

@@ -1,0 +1,15 @@
+{
+  "originHash" : "f8ac5555f472b3fbb3d57303056f97c245e3952a2533dfee020e717e0d87fbc0",
+  "pins" : [
+    {
+      "identity" : "swift-unicode-normalization",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/BITS-Freeware/swift-unicode-normalization.git",
+      "state" : {
+        "revision" : "2642e5953c5e9d112b6ecb998c7a11e79a2d6c7a",
+        "version" : "0.1.1"
+      }
+    }
+  ],
+  "version" : 3
+}
