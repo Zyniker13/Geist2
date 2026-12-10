@@ -1,10 +1,11 @@
 # Status
 
-- **Current milestone:** M2 — done locally; pending CI green.
+- **Current milestone:** M3 — done locally; pending CI green.
+- **Last done (M3):** variable weighting (UTS #10 section 4): the shifted, blanked, and shift-trimmed options with the fourth level for shifted variables (Table 11). Every line of CollationTest_SHIFTED_SHORT.txt passes (31 surrogate lines skipped); blanked and shift-trimmed covered by section-numbered tests. check.sh green.
 - **Last done (M2):** sort keys and non-ignorable comparison (UTS #10 sections 7.3, 7.4): level separators, identical level, incremental comparison; discontiguous contraction matching (S2.1, D33–D35) with the blocking-context rule; implicit-weight pairs for the @implicitweights families and Han (10.1.3, Table 16) and unassigned code points (10.1.2). Every line of CollationTest_NON_IGNORABLE_SHORT.txt passes (31 surrogate lines skipped as unrepresentable in a Swift String); the seeded-string invariants hold. check.sh green.
 - **Last done (M1):** collation elements from NFD text against the DUCET (UTS #10 sections 7.2, 7.3, 10.1): longest-match contractions, implicit-weight ranges, unassigned-code-point implicit weights; section-numbered tests; allkeys conformance test checks every one of the 40,467 DUCET entries' weights. CI green on both platforms.
 - **Last done (M0):** package with the pinned normalization dependency (0.1.1); `scripts/check.sh`; CI workflow; vendored `allkeys.txt`, `UnicodeData.txt`, `PropList.txt`, and both `*_SHORT.txt` files with `SOURCE.md`; DUCET generator (string literals); UCA harnesses. CI green on both platforms.
-- **Next step:** M3 — variable weighting (UTS #10 section 4): shifted, blanked, and shift-trimmed with the variable top set by `maxVariable`; every line of CollationTest_SHIFTED_SHORT.txt must pass.
+- **Next step:** M4 — the CLDR root collation from `allkeys_CLDR.txt`, with its differences from the DUCET, as the default for `Collator()`; every line of both CLDR conformance files must pass.
 - **Blocked on:** nothing.
 - **CI note (2026-12-10):** the DUCET generator packs entries and implicit ranges as string-literal hex decoded at first use; the build stays well under 1 GB. Never print a whole generated file or data file.
 
@@ -18,3 +19,4 @@
 - 2026-12-10: M0 — package skeleton with pinned swift-unicode-normalization 0.1.1; check.sh; CI workflow; vendored DUCET + UCA test files with SOURCE.md; DUCET table generator (string literals); UCA harnesses parse 212,066 lines each; check.sh green; CI green on both platforms.
 - 2026-12-10: M1 — collation elements (NFD → DUCET weights) with longest-match contractions and implicit weights; section-numbered tests; allkeys conformance test passes all 40,467 entries; check.sh green; CI green on both platforms.
 - 2026-12-10: M2 — sort keys, discontiguous contraction matching (blocking context), implicit-weight pairs (families, Han, unassigned); NON_IGNORABLE_SHORT passes every line; seeded-string invariants hold; check.sh green.
+- 2026-12-10: M3 — variable weighting (shifted, blanked, shift-trimmed); SHIFTED_SHORT passes every line; check.sh green.

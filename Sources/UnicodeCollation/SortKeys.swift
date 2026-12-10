@@ -24,11 +24,71 @@ public enum ComparisonResult: Sendable {
     case orderedDescending
 }
 
+/// How variable collation elements are treated (UTS #10 section 4).
+public enum VariableWeighting: Sendable {
+    /// Non-ignorable: variable elements keep their weights (the default
+    /// for the DUCET conformance files).
+    case nonIgnorable
+    /// Blanked: variable elements and any subsequent ignorable elements
+    /// have all weights (except identical) zeroed.
+    case blanked
+    /// Shifted: variable elements are zeroed at levels one to three and
+    /// a fourth-level weight is appended (old L1 for a variable
+    /// element, FFFF otherwise); subsequent ignorable elements are
+    /// zeroed at levels one to four.
+    case shifted
+}
+
 /// Build the sort key for a string at the given strength (UTS #10
 /// sections 7.3 and 7.4). Weights are big-endian 16-bit values; level
 /// separators are 0x0000 inserted between levels.
-public func sortKey(_ string: String, strength: Strength = .tertiary) -> [UInt8] {
+///
+/// The variable-weighting option (UTS #10 section 4) changes how
+/// variable elements contribute: under `.shifted`, a variable element's
+/// levels one to three are zeroed and a fourth-level weight is appended
+/// (its old primary for a variable element, 0xFFFF otherwise), and
+/// ignorable elements after a variable are zeroed at levels one to
+/// four; under `.blanked`, variable and subsequent ignorable elements
+/// have levels one to three zeroed.
+public func sortKey(_ string: String,
+                    strength: Strength = .tertiary,
+                    variable: VariableWeighting = .nonIgnorable) -> [UInt8] {
     let elements = collationElements(string)
+
+    // Apply the variable-weighting option to the elements (UTS #10
+    // section 4). Each element becomes a quadruple (L1, L2, L3, L4).
+    var quads: [(UInt16, UInt16, UInt16, UInt16)] = []
+    quads.reserveCapacity(elements.count)
+    var afterVariable = false
+    for element in elements {
+        let ignorable = element.primary == 0 && element.secondary == 0 && element.tertiary == 0
+        switch variable {
+        case .nonIgnorable:
+            quads.append((element.primary, element.secondary, element.tertiary, 0))
+        case .blanked:
+            if element.isVariable {
+                afterVariable = true
+                quads.append((0, 0, 0, 0))
+            } else if afterVariable && ignorable {
+                quads.append((0, 0, 0, 0))
+            } else {
+                quads.append((element.primary, element.secondary, element.tertiary, 0))
+            }
+        case .shifted:
+            if element.isVariable {
+                afterVariable = true
+                // L1..L3 zeroed; L4 = old L1 (Table 11).
+                quads.append((0, 0, 0, element.primary))
+            } else if afterVariable && ignorable {
+                // Ignorable after a variable: zeroed at L1..L4.
+                quads.append((0, 0, 0, 0))
+            } else {
+                // Not variable: L4 = 0xFFFF (Table 11).
+                quads.append((element.primary, element.secondary, element.tertiary, 0xFFFF))
+            }
+        }
+    }
+
     var key: [UInt8] = []
     let maxLevel: UInt16
     switch strength {
@@ -37,17 +97,22 @@ public func sortKey(_ string: String, strength: Strength = .tertiary) -> [UInt8]
     case .tertiary: maxLevel = 3
     case .identical: maxLevel = 4
     }
+    // Under .shifted the fourth level is part of the key up to
+    // identical strength; under the other options L4 stays 0.
+    let includeL4 = variable == .shifted
 
-    // Levels 1..3 from the weight triples, with separators.
-    for level in 1...3 {
-        if UInt16(level) > maxLevel { break }
+    // Levels 1..3 (and L4 when included) with separators.
+    let levelCount = includeL4 ? 4 : 3
+    for level in 1...UInt16(levelCount) {
+        if level > maxLevel && !(includeL4 && level == 4 && maxLevel >= 3) { break }
         var emitted = false
-        for element in elements {
+        for quad in quads {
             let weight: UInt16
             switch level {
-            case 1: weight = element.primary
-            case 2: weight = element.secondary
-            default: weight = element.tertiary
+            case 1: weight = quad.0
+            case 2: weight = quad.1
+            case 3: weight = quad.2
+            default: weight = quad.3
             }
             if weight != 0 {
                 key.append(UInt8(weight >> 8))
@@ -55,9 +120,7 @@ public func sortKey(_ string: String, strength: Strength = .tertiary) -> [UInt8]
                 emitted = true
             }
         }
-        // A separator ends every level that had any weight, and also
-        // separates the levels from each other (UTS #10 7.3).
-        if emitted || level < 3 {
+        if emitted || level < UInt16(levelCount) {
             key.append(0x00)
             key.append(0x00)
         }
@@ -82,9 +145,11 @@ public func sortKey(_ string: String, strength: Strength = .tertiary) -> [UInt8]
 }
 
 /// Compare two strings at the given strength (UTS #10 section 7.4).
-public func compare(_ a: String, _ b: String, strength: Strength = .tertiary) -> ComparisonResult {
-    let ka = sortKey(a, strength: strength)
-    let kb = sortKey(b, strength: strength)
+public func compare(_ a: String, _ b: String,
+                    strength: Strength = .tertiary,
+                    variable: VariableWeighting = .nonIgnorable) -> ComparisonResult {
+    let ka = sortKey(a, strength: strength, variable: variable)
+    let kb = sortKey(b, strength: strength, variable: variable)
     if ka == kb { return .orderedSame }
     return lexSortKey(ka, lessThan: kb) ? .orderedAscending : .orderedDescending
 }

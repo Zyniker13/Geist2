@@ -13,6 +13,10 @@ public struct CollationElement: Sendable {
     public let primary: UInt16
     public let secondary: UInt16
     public let tertiary: UInt16
+    /// true when the element's primary weight is variable (the DUCET's
+    /// `[*` marker), for the variable-weighting options (UTS #10
+    /// section 4).
+    public let isVariable: Bool
     public let scalars: [UInt32]
 }
 
@@ -162,6 +166,7 @@ public func collationElements(_ string: String) -> [CollationElement] {
                 elements.append(CollationElement(primary: weight.primary,
                                                  secondary: weight.secondary,
                                                  tertiary: weight.tertiary,
+                                                 isVariable: weight.isVariable,
                                                  scalars: Array(scalars[i..<next])))
             }
             i = next
@@ -172,6 +177,7 @@ public func collationElements(_ string: String) -> [CollationElement] {
                 elements.append(CollationElement(primary: weight.primary,
                                                  secondary: weight.secondary,
                                                  tertiary: weight.tertiary,
+                                                 isVariable: weight.isVariable,
                                                  scalars: [scalars[i]]))
             }
             i += 1
@@ -200,9 +206,11 @@ public func collationElements(_ string: String) -> [CollationElement] {
                 bbbb = UInt16((scalars[i] - range.base) | 0x8000)
             }
             elements.append(CollationElement(primary: aaaa, secondary: 0x0020,
-                                             tertiary: 0x0002, scalars: [scalars[i]]))
+                                             tertiary: 0x0002, isVariable: false,
+                                             scalars: [scalars[i]]))
             elements.append(CollationElement(primary: bbbb, secondary: 0,
-                                             tertiary: 0, scalars: [scalars[i]]))
+                                             tertiary: 0, isVariable: false,
+                                             scalars: [scalars[i]]))
             i += 1
             continue
         }
@@ -213,9 +221,11 @@ public func collationElements(_ string: String) -> [CollationElement] {
         let aaaa = 0xFBC0 + UInt16(scalars[i] >> 15)
         let bbbb = UInt16((scalars[i] & 0x7FFF) | 0x8000)
         elements.append(CollationElement(primary: aaaa, secondary: 0x0020,
-                                         tertiary: 0x0002, scalars: [scalars[i]]))
+                                         tertiary: 0x0002, isVariable: false,
+                                         scalars: [scalars[i]]))
         elements.append(CollationElement(primary: bbbb, secondary: 0,
-                                         tertiary: 0, scalars: [scalars[i]]))
+                                         tertiary: 0, isVariable: false,
+                                         scalars: [scalars[i]]))
         i += 1
     }
     return elements
