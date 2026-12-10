@@ -55,9 +55,19 @@ public func sortKey(_ string: String,
                     variable: VariableWeighting = .nonIgnorable,
                     source: CollationSource = .ducet) -> [UInt8] {
     let elements = collationElements(string, source: source)
+    return buildSortKey(from: elements, string: string,
+                        strength: strength, variable: variable)
+}
 
-    // Apply the variable-weighting option to the elements (UTS #10
-    // section 4). Each element becomes a quadruple (L1, L2, L3, L4).
+/// Build a sort key from collation elements, applying the variable-
+/// weighting option (UTS #10 section 4). Each element becomes a
+/// quadruple (L1, L2, L3, L4); the levels are emitted with separators.
+/// `string` is the original input, used for the identical level's NFD
+/// code points.
+public func buildSortKey(from elements: [CollationElement],
+                         string: String,
+                         strength: Strength,
+                         variable: VariableWeighting) -> [UInt8] {
     var quads: [(UInt16, UInt16, UInt16, UInt16)] = []
     quads.reserveCapacity(elements.count)
     var afterVariable = false
@@ -89,7 +99,15 @@ public func sortKey(_ string: String,
             }
         }
     }
+    return emitLevels(quads, string: string, strength: strength, variable: variable)
+}
 
+/// Emit the level separators and weights for the quadruples, then the
+/// identical level's NFD code points at identical strength.
+func emitLevels(_ quads: [(UInt16, UInt16, UInt16, UInt16)],
+                string: String,
+                strength: Strength,
+                variable: VariableWeighting) -> [UInt8] {
     var key: [UInt8] = []
     let maxLevel: UInt16
     switch strength {
@@ -158,7 +176,7 @@ public func compare(_ a: String, _ b: String,
 
 /// Lexicographic comparison of two sort keys: true when `a` sorts before
 /// `b`. `[UInt8]` has no `<` operator, so compare byte by byte.
-private func lexSortKey(_ a: [UInt8], lessThan b: [UInt8]) -> Bool {
+public func lexSortKey(_ a: [UInt8], lessThan b: [UInt8]) -> Bool {
     let count = min(a.count, b.count)
     var i = 0
     while i < count {

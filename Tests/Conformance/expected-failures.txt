@@ -1,0 +1,10 @@
+# Expected failures for the collationtest.txt harness.
+#
+# One line per failing comparison, as "<section line number> <reason>".
+# The harness fails if a listed comparison starts passing, so this list
+# only ever shrinks (ROADMAP).
+#
+# Currently empty: the harness skips the blocks whose settings are not
+# implemented yet (backwards secondary, case level, case first, numeric
+# ordering, reordering, and any block carrying U+FFFE for the merged-
+# sort-key separator), and every block it runs passes.

@@ -10,9 +10,9 @@ import UnicodeNormalization
 /// One collation element: a weight triple and the NFD code points it
 /// covers (one or more for a contraction).
 public struct CollationElement: Sendable {
-    public let primary: UInt16
-    public let secondary: UInt16
-    public let tertiary: UInt16
+    public var primary: UInt16
+    public var secondary: UInt16
+    public var tertiary: UInt16
     /// true when the element's primary weight is variable (the DUCET's
     /// `[*` marker), for the variable-weighting options (UTS #10
     /// section 4).
