@@ -1,0 +1,232 @@
+/// The tailoring builder's weight allocation: the operator algorithm
+/// (UTS #35 part 5, "Orderings"), the level indexes the clamp reads, and
+/// the weight-availability helpers. Split out of `TailoredCollator` so
+/// each source file stays under 400 lines (ROADMAP M10 step 6).
+
+extension TailoredCollator {
+    /// Compare two ignorable CEs from `level` upward (levels `level`...4),
+    /// returning a `ComparisonResult`-style Int: negative when `a` sorts
+    /// before `b`, 0 when equal, positive when after.
+    func compareQuads(_ a: WeightQuad, _ b: WeightQuad, fromLevel level: Int) -> Int {
+        for l in level...4 {
+            let wa = a.weight(atLevel: l)
+            let wb = b.weight(atLevel: l)
+            if wa != wb { return wa < wb ? -1 : 1 }
+        }
+        return 0
+    }
+
+    /// true when `quad` is ignorable at `level` — its weight at `level`
+    /// is 0 (the level is "ignored") and at least one higher level carries
+    /// a weight, so the CE is not completely ignorable. Per the UCA table
+    /// (UTS #35 part 5, "Specifying Logical Positions"): a primary
+    /// ignorable has p = ignore (primary 0, e.g. most combining marks); a
+    /// secondary ignorable has p, s = ignore; a tertiary ignorable has
+    /// p, s, t = ignore.
+    func isIgnorableAtLevel(_ quad: WeightQuad, level: Int) -> Bool {
+        guard quad.weight(atLevel: level) == 0 else { return false }
+        for l in (level + 1)...4 where quad.weight(atLevel: l) != 0 { return true }
+        return false
+    }
+
+    /// true when `primary` is already used as a primary weight by some
+    /// element in the working table. O(1) via the used-primary set:
+    /// `[before N]` placement asks this in a loop, and a full scan or a
+    /// rebuilt index per call made the large tailorings take minutes.
+    func isPrimaryTaken(_ primary: UInt16) -> Bool {
+        usedPrimaries.contains(primary)
+    }
+
+    /// true when `weight` at `level` is already used by some element with
+    /// the same combination of higher-level weights as `quad`.
+    func isWeightTaken(_ weight: UInt16, level: Int, quad: WeightQuad) -> Bool {
+        for q in singles.values {
+            for e in q where e.weight(atLevel: level) == weight {
+                if sameHigherCombination(e, of: quad, level: level) { return true }
+            }
+        }
+        for group in contractions.values {
+            for quads in group.values {
+                for e in quads where e.weight(atLevel: level) == weight {
+                    if sameHigherCombination(e, of: quad, level: level) { return true }
+                }
+            }
+        }
+        return false
+    }
+
+    /// Apply one relation operator to the current elements.
+    mutating func applyOperator(_ op: RelationOperator, to elements: [WeightQuad]) -> [WeightQuad] {
+        switch op {
+        case .equal:
+            return elements
+        case .primaryAfter:
+            return increment(elements, level: 1)
+        case .secondaryAfter:
+            return increment(elements, level: 2)
+        case .tertiaryAfter:
+            return increment(elements, level: 3)
+        case .quaternaryAfter:
+            return increment(elements, level: 4)
+        }
+    }
+
+    /// The increment step of the operator algorithm (UTS #35 part 5,
+    /// "Orderings").
+    mutating func increment(_ elements: [WeightQuad], level: Int) -> [WeightQuad] {
+        // Find the last element whose strength is at least `level`. When
+        // there is none (the reset is ignorable or empty), the spec says
+        // to reset to a single completely-ignorable CE and then
+        // increment it, so the relation string lands just above the
+        // ignorable at the operator's level.
+        var index = elements.count - 1
+        while index >= 0 && elements[index].strength < level { index -= 1 }
+        var quad: WeightQuad
+        var result: [WeightQuad]
+        if index >= 0 {
+            quad = elements[index]
+            result = Array(elements[0...index])
+        } else {
+            quad = WeightQuad(0, 0, 0)
+            result = [quad]
+        }
+        let w = quad.weight(atLevel: level)
+        quad.setWeight(w &+ 1, atLevel: level)
+        // Reset the lower-level weights to the common values (UTS #35
+        // part 5): the common secondary is 0020 and the common tertiary
+        // is 0002.
+        if level == 1 { quad.secondary = 0x0020; quad.tertiary = 0x0002 }
+        if level == 2 { quad.tertiary = 0x0002 }
+        // A tertiary-after increment clears any fourth-level weight (the
+        // new CE carries no quaternary distinction); a quaternary-after
+        // increment must NOT clear the weight it just set.
+        if level == 3 { quad.quaternary = 0 }
+        // The new weight must be less than the next weight for the same
+        // combination of higher-level weights; clamp to the next
+        // available slot.
+        clamp(&quad, level: level)
+        // All following elements are removed.
+        result[result.count - 1] = quad
+        return result
+    }
+
+    /// Clamp the incremented weight so it stays below the next weight at
+    /// its level for the same higher-level combination. When no gap
+    /// exists, place it above the highest weight at its level.
+    mutating func clamp(_ quad: inout WeightQuad, level: Int) {
+        let weight = quad.weight(atLevel: level)
+        if let next = nextWeightAbove(quad, level: level), weight >= next {
+            if next > weight {
+                quad.setWeight(next - 1, atLevel: level)
+            } else {
+                quad.setWeight(maxWeightAtLevel(level) &+ 1, atLevel: level)
+            }
+        }
+    }
+
+    /// Ensure the level indexes are built.
+    mutating func buildIndexesIfNeeded() {
+        if level1Index == nil { level1Index = buildLevelIndex(1) }
+        if level2Index == nil { level2Index = buildLevelIndex(2) }
+        if level3Index == nil { level3Index = buildLevelIndex(3) }
+    }
+
+    /// Build a sorted index of (key, weight) at `level` across the whole
+    /// working table. Built once, on first clamp.
+    func buildLevelIndex(_ level: Int) -> [KeyedQuad] {
+        var items: [KeyedQuad] = []
+        items.reserveCapacity(singles.count)
+        for (key, quads) in singles {
+            for q in quads where q.weight(atLevel: level) != 0 {
+                items.append(KeyedQuad(key: [key], quad: q))
+            }
+        }
+        for group in contractions.values {
+            for (key, quads) in group {
+                for q in quads where q.weight(atLevel: level) != 0 {
+                    items.append(KeyedQuad(key: key, quad: q))
+                }
+            }
+        }
+        items.sort { a, b in
+            let wa = a.quad.weight(atLevel: level)
+            let wb = b.quad.weight(atLevel: level)
+            if wa != wb { return wa < wb }
+            return lessKeys(a.key, b.key)
+        }
+        return items
+    }
+
+    /// The largest weight at `level` across the working table.
+    mutating func maxWeightAtLevel(_ level: Int) -> UInt16 {
+        buildIndexesIfNeeded()
+        var best: UInt16 = 0
+        let index: [KeyedQuad]
+        switch level {
+        case 1: index = level1Index!
+        case 2: index = level2Index!
+        case 3: index = level3Index!
+        default:
+            // Level 4 is rare; scan the table directly.
+            for q in singles.values { for e in q { if e.quaternary > best { best = e.quaternary } } }
+            for group in contractions.values {
+                for q in group.values { for e in q { if e.quaternary > best { best = e.quaternary } } }
+            }
+            return best
+        }
+        if let last = index.last { best = last.quad.weight(atLevel: level) }
+        return best
+    }
+
+    /// The smallest weight at `level`, across all current elements, that
+    /// is greater than `quad`'s weight at `level` among elements with
+    /// the same combination of higher-level weights, or nil.
+    mutating func nextWeightAbove(_ quad: WeightQuad, level: Int) -> UInt16? {
+        buildIndexesIfNeeded()
+        let mine = quad.weight(atLevel: level)
+        let index: [KeyedQuad]
+        switch level {
+        case 1: index = level1Index!
+        case 2: index = level2Index!
+        case 3: index = level3Index!
+        default: return nil
+        }
+        // Walk the sorted index for weights greater than `mine` that
+        // share the higher-level combination. Binary-search the first
+        // entry with a weight above `mine`, so the scan starts near the
+        // increment instead of walking the whole 40k-entry index: with
+        // large tailorings (thousands of increments) the linear walk was
+        // the builder's hot path.
+        var best: UInt16?
+        var lo = 0
+        var hi = index.count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if index[mid].quad.weight(atLevel: level) <= mine {
+                lo = mid + 1
+            } else {
+                hi = mid
+            }
+        }
+        var i = lo
+        while i < index.count {
+            let w = index[i].quad.weight(atLevel: level)
+            if w <= mine { i += 1; continue }
+            if best != nil { break } // sorted: the first is the smallest
+            if sameHigherCombination(index[i].quad, of: quad, level: level) {
+                best = w
+            }
+            i += 1
+        }
+        return best
+    }
+
+    /// true when `other` has the same combination of higher-level
+    /// weights as `quad` at `level` (every level below `level` matches).
+    func sameHigherCombination(_ other: WeightQuad, of quad: WeightQuad, level: Int) -> Bool {
+        for l in 1..<level {
+            if other.weight(atLevel: l) != quad.weight(atLevel: l) { return false }
+        }
+        return true
+    }
+}
