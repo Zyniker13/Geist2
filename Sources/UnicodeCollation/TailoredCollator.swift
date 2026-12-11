@@ -129,6 +129,12 @@ public struct TailoredCollator: Sendable {
     /// `source`.
     public init(rules: TailoringRuleSet, source: CollationSource = .ducet) {
         self.source = source
+        // A `[backwards 2]` command (or the bare `@`, ICU ticket 9956)
+        // switches the second level to backwards comparison (UTS #10
+        // D46) for the whole tailoring.
+        if rules.commands.contains("backwards 2") {
+            self.backwardsSecondary = true
+        }
         // Seed the working table from the root collation.
         var singles: [UInt32: [WeightQuad]] = [:]
         var contractions: [UInt32: [[UInt32]: [WeightQuad]]] = [:]

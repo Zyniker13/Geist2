@@ -117,9 +117,6 @@
 1948 chained rule after whitespace-free &
 1988 chained rule after whitespace-free &
 1997 chained rule after whitespace-free &
-# `@` = [backwards 2] (ICU ticket 9956): backwards secondary within a
-# tailoring.
-2310 @ backwards 2
 
 # --- M7 CLDR locale tailorings: unimplemented features ---
 
