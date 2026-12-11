@@ -7,7 +7,7 @@ echo "==> build"
 swift build
 
 echo "==> test"
-swift test
+python3 scripts/run-bounded.py "${TEST_TIMEOUT:-2700}" swift test
 
 echo "==> regenerate tables and check for differences"
 python3 scripts/generate-collation-tables.py
