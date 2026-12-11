@@ -148,3 +148,34 @@
 2513 plain rule-set gap
 # [before 3] tertiary-before placement.
 2525 before 3
+
+# --- Newly-parsed blocks (parser fixes: `**` title lines, `&` chain
+# --- separator with no whitespace, and `@` = [backwards 2]) that the
+# --- builder does not handle yet.
+
+# Contractions block (line 67): partial-match backout for contraction
+# prefixes and discontiguous matching.
+145 contraction partial-match backout
+164 contraction partial-match backout
+186 contraction partial-match backout
+190 contraction partial-match backout
+195 contraction partial-match backout
+211 contraction partial-match backout
+215 contraction partial-match backout
+227 contraction partial-match backout
+240 contraction partial-match backout
+245 contraction partial-match backout
+251 contraction partial-match backout
+256 contraction partial-match backout
+263 contraction partial-match backout
+# Chained rule `& a < b < c < d& ...`: a second chain after a
+# whitespace-free `&` separator.
+1917 chained rule after whitespace-free &
+1926 chained rule after whitespace-free &
+1936 chained rule after whitespace-free &
+1948 chained rule after whitespace-free &
+1988 chained rule after whitespace-free &
+1997 chained rule after whitespace-free &
+# `@` = [backwards 2] (ICU ticket 9956): backwards secondary within a
+# tailoring.
+2310 @ backwards 2

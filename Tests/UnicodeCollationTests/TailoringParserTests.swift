@@ -124,3 +124,32 @@ import Testing
     """)
     #expect(set.chains.count == 2)
 }
+
+@Test func s35_testTitleLinesIgnored() throws {
+    // A "** test: ..." title line is not rule syntax and is skipped.
+    let set = try parseTailoringRules("""
+    ** test: simple contractions
+    & a < b
+    """)
+    #expect(set.chains.count == 1)
+    #expect(set.chains[0].reset == [0x61])
+}
+
+@Test func s35_chainSeparatorWithoutWhitespace() throws {
+    // A `&` starts a new chain even with no whitespace before it.
+    let set = try parseTailoringRules("& a < b < c < d& r < c")
+    #expect(set.chains.count == 2)
+    #expect(set.chains[0].reset == [0x61])
+    #expect(set.chains[0].relations.count == 3)  // b, c, d
+    #expect(set.chains[1].reset == [0x72])       // 'r'
+    #expect(set.chains[1].relations.count == 1)  // c
+}
+
+@Test func s35_atSignIsBackwards2() throws {
+    // A bare `@` is equivalent to `[backwards 2]` (ICU ticket 9956).
+    let set = try parseTailoringRules("&b<a @ &v<<w")
+    #expect(set.commands.contains("backwards 2"))
+    #expect(set.chains.count == 2)
+    #expect(set.chains[0].reset == [0x62])  // 'b'
+    #expect(set.chains[1].reset == [0x76])  // 'v'
+}

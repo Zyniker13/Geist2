@@ -47,6 +47,10 @@ struct RuleParser {
             } else if s == "#" {
                 // A comment runs to the end of the line.
                 while let c = peek(), c != "\n" { pos += 1 }
+            } else if s == "*" && peek(1) == "*" {
+                // A "** test: ..." title line is not rule syntax; skip
+                // it to the end of the line.
+                while let c = peek(), c != "\n" { pos += 1 }
             } else {
                 break
             }
@@ -62,6 +66,14 @@ struct RuleParser {
             guard let s = peek() else { break }
             if s == "[" {
                 commands.append(try parseCommand())
+                continue
+            }
+            if s == "@" {
+                // A bare `@` is equivalent to `[backwards 2]` (ICU
+                // ticket 9956): it switches the second level to backwards
+                // comparison for the following rules.
+                pos += 1
+                commands.append("backwards 2")
                 continue
             }
             guard s == "&" else {
@@ -237,8 +249,9 @@ struct RuleParser {
             if s == "'" { quoted = true; pos += 1; continue }
             if s == " " || s == "\t" || s == "\n" || s == "\r" { break }
             // The syntax characters terminate a string; a literal one
-            // must be quoted or escaped.
-            if s == "=" || s == "<" || s == "|" || s == "/" { break }
+            // must be quoted or escaped. `&` starts a new chain, so it
+            // ends the current relation string even with no whitespace.
+            if s == "=" || s == "<" || s == "|" || s == "/" || s == "&" { break }
             if s == "\\" {
                 try appendEscaped(&result)
                 continue
