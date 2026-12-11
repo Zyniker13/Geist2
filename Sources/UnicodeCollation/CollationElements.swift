@@ -7,17 +7,30 @@
 
 import UnicodeNormalization
 
-/// One collation element: a weight triple and the NFD code points it
+/// One collation element: a weight quadruple and the NFD code points it
 /// covers (one or more for a contraction).
 public struct CollationElement: Sendable {
     public var primary: UInt16
     public var secondary: UInt16
     public var tertiary: UInt16
+    /// The fourth-level weight (UTS #35 part 5, quaternary-after `<<<<`).
+    /// Zero unless a tailoring places a weight at the fourth level.
+    public var quaternary: UInt16
     /// true when the element's primary weight is variable (the DUCET's
     /// `[*` marker), for the variable-weighting options (UTS #10
     /// section 4).
     public let isVariable: Bool
     public let scalars: [UInt32]
+
+    public init(primary: UInt16, secondary: UInt16, tertiary: UInt16,
+                quaternary: UInt16 = 0, isVariable: Bool, scalars: [UInt32]) {
+        self.primary = primary
+        self.secondary = secondary
+        self.tertiary = tertiary
+        self.quaternary = quaternary
+        self.isVariable = isVariable
+        self.scalars = scalars
+    }
 }
 
 /// The DUCET lookup, built once.

@@ -350,7 +350,10 @@ public struct TailoredCollator: Sendable {
         // is 0002.
         if level == 1 { quad.secondary = 0x0020; quad.tertiary = 0x0002 }
         if level == 2 { quad.tertiary = 0x0002 }
-        if level >= 3 { quad.quaternary = 0 }
+        // A tertiary-after increment clears any fourth-level weight (the
+        // new CE carries no quaternary distinction); a quaternary-after
+        // increment must NOT clear the weight it just set.
+        if level == 3 { quad.quaternary = 0 }
         // The new weight must be less than the next weight for the same
         // combination of higher-level weights; clamp to the next
         // available slot.
@@ -583,6 +586,7 @@ public struct TailoredCollator: Sendable {
                         elements.append(CollationElement(primary: q.primary,
                                                          secondary: q.secondary,
                                                          tertiary: q.tertiary,
+                                                         quaternary: q.quaternary,
                                                          isVariable: false,
                                                          scalars: identity))
                     }
@@ -601,6 +605,7 @@ public struct TailoredCollator: Sendable {
                     elements.append(CollationElement(primary: q.primary,
                                                      secondary: q.secondary,
                                                      tertiary: q.tertiary,
+                                                     quaternary: q.quaternary,
                                                      isVariable: false,
                                                      scalars: identity))
                 }

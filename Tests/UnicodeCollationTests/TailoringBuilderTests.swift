@@ -1,0 +1,112 @@
+import Testing
+@testable import UnicodeCollation
+
+// M6: the LDML collation tailoring rule builder (UTS #35 part 5,
+// "Collation Tailorings"). Section-numbered tests cover each operator
+// and option the builder implements.
+
+@Test func s35_primaryAfterPlacesRelationAfterReset() {
+    // `& a < b` maps b after a at the primary level.
+    let set = try! parseTailoringRules("& a < b")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("a", "b", strength: .primary) == .orderedAscending)
+    #expect(col.compare("b", "a", strength: .primary) == .orderedDescending)
+}
+
+@Test func s35_secondaryAfterPlacesRelationAfterReset() {
+    // `& a << b` maps b after a at the secondary level.
+    let set = try! parseTailoringRules("& a << b")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("a", "b", strength: .secondary) == .orderedAscending)
+    // At primary they tie (the difference is secondary).
+    #expect(col.compare("a", "b", strength: .primary) == .orderedSame)
+}
+
+@Test func s35_tertiaryAfterPlacesRelationAfterReset() {
+    // `& a <<< b` maps b after a at the tertiary level.
+    let set = try! parseTailoringRules("& a <<< b")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("a", "b", strength: .tertiary) == .orderedAscending)
+    #expect(col.compare("a", "b", strength: .secondary) == .orderedSame)
+}
+
+@Test func s35_quaternaryAfterPlacesRelationAfterReset() {
+    // `& a <<<< b` maps b after a at the fourth level. The reset "a"
+    // has no CE with strength >= 4, so per UTS #35 part 5 the elements
+    // reset to a single completely-ignorable CE and the fourth-level
+    // weight is incremented on it: b carries only a quaternary weight.
+    // At tertiary b's key is empty, so b sorts before a; the two differ
+    // only at the identical level, where b's quaternary weight places it
+    // after a's ignorable.
+    let set = try! parseTailoringRules("& a <<<< b")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("b", "a", strength: .tertiary) == .orderedAscending)
+    #expect(col.compare("b", "a", strength: .identical) == .orderedAscending)
+    #expect(col.compare("a", "b", strength: .identical) == .orderedDescending)
+}
+
+@Test func s35_equalMapsRelationToResetElements() {
+    // `& a = b` maps b to a's elements exactly.
+    let set = try! parseTailoringRules("& a = b")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("a", "b", strength: .tertiary) == .orderedSame)
+}
+
+@Test func s35_starredListOrdersConsecutively() {
+    // `& a <<<* bc` maps b and c after a, each after the previous.
+    let set = try! parseTailoringRules("& a <<<* bc")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("a", "b", strength: .tertiary) == .orderedAscending)
+    #expect(col.compare("b", "c", strength: .tertiary) == .orderedAscending)
+    #expect(col.compare("a", "c", strength: .tertiary) == .orderedAscending)
+}
+
+@Test func s35_starredRangeListOrdersConsecutively() {
+    // `& a <<<* b-d` maps b, c, d after a, each after the previous.
+    let set = try! parseTailoringRules("& a <<<* b-d")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("a", "b", strength: .tertiary) == .orderedAscending)
+    #expect(col.compare("b", "c", strength: .tertiary) == .orderedAscending)
+    #expect(col.compare("c", "d", strength: .tertiary) == .orderedAscending)
+}
+
+@Test func s35_beforeNPlacesRelationBeforeReset() {
+    // `&[before 1] b < p` places p before b at the primary level.
+    let set = try! parseTailoringRules("&[before 1] b < p")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("p", "b", strength: .primary) == .orderedAscending)
+}
+
+@Test func s35_beforeNStacksConsecutiveRules() {
+    // Two `[before 1]` rules on b stack: p before q before b.
+    let set = try! parseTailoringRules("""
+    &[before 1] b < p
+    &[before 1] b < q
+    """)
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("p", "q", strength: .primary) == .orderedAscending)
+    #expect(col.compare("q", "b", strength: .primary) == .orderedAscending)
+}
+
+@Test func s35_canonicalClosureTailoredKeyEqualsSource() {
+    // `& U = Â` makes U collate identically to Â (canonical closure).
+    let set = try! parseTailoringRules("& U = Â")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("U", "\u{00C2}", strength: .tertiary) == .orderedSame)
+}
+
+@Test func s35_contractionRelationMapsContraction() {
+    // `& k < ch` maps the contraction ch after k.
+    let set = try! parseTailoringRules("& k < ch")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("k", "ch", strength: .primary) == .orderedAscending)
+}
+
+@Test func s35_resetWithMultipleCodePointsConcatenatesElements() throws {
+    // A reset string that is not a contraction is the concatenation of
+    // its code points' elements. The reset "ab" is two adjacent code
+    // points (LDML reset strings are single tokens).
+    let set = try parseTailoringRules("& ab < c")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("ab", "c", strength: .primary) == .orderedAscending)
+}

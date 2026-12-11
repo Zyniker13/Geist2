@@ -76,7 +76,11 @@ public func buildSortKey(from elements: [CollationElement],
         let ignorable = element.primary == 0 && element.secondary == 0 && element.tertiary == 0
         switch variable {
         case .nonIgnorable:
-            quads.append((element.primary, element.secondary, element.tertiary, 0))
+            // A tailoring can place a weight at the fourth level
+            // (UTS #35 part 5, quaternary-after `<<<<`); carry it so
+            // identical-strength comparison sees it.
+            quads.append((element.primary, element.secondary, element.tertiary,
+                          element.quaternary))
         case .blanked:
             if element.isVariable {
                 afterVariable = true
@@ -146,8 +150,11 @@ func emitLevels(_ quads: [(UInt16, UInt16, UInt16, UInt16)],
     case .identical: maxLevel = 4
     }
     // Under .shifted the fourth level is part of the key up to
-    // identical strength; under the other options L4 stays 0.
-    let includeL4 = variable == .shifted
+    // identical strength; otherwise L4 is emitted only when a tailoring
+    // placed a weight there (UTS #35 part 5, quaternary-after `<<<<`),
+    // so identical-strength comparison sees it.
+    let hasL4 = quads.contains { $0.3 != 0 }
+    let includeL4 = variable == .shifted || hasL4
 
     // Levels 1..3 (and L4 when included) with separators. Within a
     // level, the fields are emitted in order so the merge interleaves
@@ -155,6 +162,9 @@ func emitLevels(_ quads: [(UInt16, UInt16, UInt16, UInt16)],
     let levelCount = includeL4 ? 4 : 3
     for level in 1...UInt16(levelCount) {
         if level > maxLevel && !(includeL4 && level == 4 && maxLevel >= 3) { break }
+        // Under a tailoring-placed L4 (not shifted), level 4 is only
+        // part of the key at identical strength.
+        if level == 4 && maxLevel < 4 && variable != .shifted { break }
         var emitted = false
         for (fi, field) in fields.enumerated() {
             if fi > 0 {
