@@ -170,6 +170,33 @@ public struct TailoredCollator: Sendable {
             }
         }
         self.usedPrimaries = usedPrimaries
+        // Resolve `[import target]` commands (UTS #35 part 5, "Importing
+        // Rules"): each import pulls in the CLDR tailorings for its
+        // target, with CLDR's locale fallback, and their rules apply
+        // before this rule set's own chains. The imported tailorings' own
+        // `[import]` commands are already expanded at generation time, so
+        // no recursion is needed here.
+        var importedRules = ""
+        for command in rules.commands {
+            guard command.hasPrefix("import ") else { continue }
+            let target = String(command.dropFirst("import ".count))
+            guard let parsed = parseImportTarget(target) else { continue }
+            var locale = ""
+            for ch in parsed.locale {
+                locale.append(ch == "-" ? "_" : Character(ch.lowercased()))
+            }
+            if locale == "und" || locale == "root" { locale = "root" }
+            for t in CLDRLocaleTailoring.resolve(locale: locale, type: parsed.type) {
+                importedRules += t.rules
+                importedRules += "\n"
+            }
+        }
+        if !importedRules.isEmpty {
+            let importedSet = (try? parseTailoringRules(importedRules)) ?? TailoringRuleSet(chains: [], commands: [])
+            for chain in importedSet.chains {
+                apply(chain)
+            }
+        }
         // Apply the rules in order.
         for chain in rules.chains {
             apply(chain)

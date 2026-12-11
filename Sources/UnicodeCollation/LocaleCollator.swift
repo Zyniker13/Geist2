@@ -74,6 +74,40 @@ let collationTypeAliases: [String: String] = [
     "dict": "dictionary",
 ]
 
+/// Parse an `[import target]` command into (locale, type), or nil. The
+/// target is a locale identifier with an optional `-u-co-<type>` or
+/// `@collation=<type>` extension (UTS #35 part 5, "Collation Tailorings",
+/// "Importing Rules"). The locale and type are normalised the same way
+/// `LocaleIdentifier.parse` does, so `und` and `root` both resolve to the
+/// root tailorings.
+func parseImportTarget(_ target: String) -> (locale: String, type: String)? {
+    var t = target.trimmingCharacters(in: .whitespaces)
+    guard !t.isEmpty else { return nil }
+    var ctype = "standard"
+    // `-u-co-<type>` extension.
+    if let range = t.range(of: "-u-co-", options: [.caseInsensitive]) {
+        let after = t[range.upperBound...]
+        let typeChars = after.prefix(while: { $0.isLetter })
+        if !typeChars.isEmpty {
+            ctype = String(typeChars).lowercased()
+            t = String(t[..<range.lowerBound])
+        }
+    } else if let at = t.firstIndex(of: "@") {
+        // `@collation=<type>` keyword form.
+        for kv in t[t.index(after: at)...].split(separator: ";") {
+            let parts = kv.split(separator: "=", maxSplits: 1)
+            if parts.count == 2, parts[0].trimmingCharacters(in: .whitespaces).lowercased() == "collation" {
+                ctype = parts[1].trimmingCharacters(in: .whitespaces).lowercased()
+            }
+        }
+        t = String(t[..<at])
+    }
+    ctype = collationTypeAliases[ctype] ?? ctype
+    let locale = t.trimmingCharacters(in: .whitespaces)
+    guard !locale.isEmpty else { return nil }
+    return (locale: locale, type: ctype)
+}
+
 /// A CLDR locale collation: the resolved tailorings for a locale identifier
 /// and collation type, built on the CLDR root collation.
 public struct LocaleCollator: Sendable {

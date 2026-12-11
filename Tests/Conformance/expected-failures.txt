@@ -93,10 +93,6 @@
 # [before 2] secondary-before placement.
 2369 before 2
 # [import] imports rules from another collation.
-2442 import
-# [import] imports rules from another collation.
-2452 import
-# [import] imports rules from another collation.
 2463 import
 # Tailor tertiary-after a common tertiary where there is a lower one.
 2501 plain rule-set gap
