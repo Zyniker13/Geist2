@@ -68,9 +68,10 @@ A review of 0.1.0 against this roadmap found two gates unmet. M7's "Done when" r
 3. **Logical positions and `[before N]` placement** (the `before 1`, `before 2`, `before 3`, `first …`, and `last …` lines, plus "chained rule after whitespace-free &"). Follow the LDML collation spec's tailoring algorithm for weight allocation between neighbors, including at the boundaries of the ignorable ranges and of the variable range.
 4. **`[import]`, the remaining settings, and locale keywords** (the `import`, `caseFirst`, `caseLevel`, `strength=`, `alternate maxVariable`, `suppressContractions`, script-reordering, and locale-keyword lines). Resolve the 24th `[import]` target that the generator reports as unresolvable, or record why CLDR itself can't resolve it, in `docs/decisions/`, with a test.
 5. **Release-mode performance.** Run the benchmark with `swift test -c release` (or a release-built benchmark executable), and run the full 1,000,000-string benchmark for real, each collation separately. On macOS, record beside it the same sort done with Foundation's `String.compare(_:options:range:locale:)` for the same locales, as the reference point.
-6. **Tag 0.2.0.** `CHANGELOG.md` gets a 0.2.0 entry, the README states what changed, and `v0.2.0` is tagged on a commit whose CI is green on both platforms.
+6. **Split the builder.** `TailoredCollator.swift` is 843 lines after M6 and M7. Split it by concern (rule application, weight allocation, lookup) so that every source file other than the generated tables is under 400 lines, with no change in behavior.
+7. **Tag 0.2.0.** `CHANGELOG.md` gets a 0.2.0 entry, the README states what changed, and `v0.2.0` is tagged on a commit whose CI is green on both platforms.
 
 Done when:
 - `Tests/Conformance/expected-failures.txt` holds no comparison lines (comments may explain the format), so every `collationtest.txt` block passes.
 - `docs/PERF.md` shows measured release-mode times for the quick and full benchmarks, with no estimates, and the root collation's full sort of 1,000,000 strings takes no more than three times as long as Foundation's locale-aware sort of the same strings on the same Mac.
-- Every source file is under 400 lines, and `v0.2.0` is tagged on a commit whose CI is green on both platforms. Then list "Move to BITS-Freeware" under Needs the Maintainer again.
+- Every source file other than the generated tables is under 400 lines, and `v0.2.0` is tagged on a commit whose CI is green on both platforms. Then list "Move to BITS-Freeware" under Needs the Maintainer again.
