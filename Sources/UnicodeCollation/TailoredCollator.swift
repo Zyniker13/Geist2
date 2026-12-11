@@ -353,18 +353,16 @@ public struct TailoredCollator: Sendable {
         var weights: [UInt16] = []
         for quads in singles.values {
             for q in quads {
-                let w = q.weight(atLevel: level)
-                if w != 0 && isIgnorableAtLevel(q, level: level) {
-                    weights.append(w)
+                if isIgnorableAtLevel(q, level: level) {
+                    weights.append(q.weight(atLevel: level))
                 }
             }
         }
         for group in contractions.values {
             for quads in group.values {
                 for q in quads {
-                    let w = q.weight(atLevel: level)
-                    if w != 0 && isIgnorableAtLevel(q, level: level) {
-                        weights.append(w)
+                    if isIgnorableAtLevel(q, level: level) {
+                        weights.append(q.weight(atLevel: level))
                     }
                 }
             }
@@ -375,13 +373,17 @@ public struct TailoredCollator: Sendable {
         return quad
     }
 
-    /// true when `quad` is ignorable at `level` — every level below
-    /// `level` is 0 and the level's own weight is nonzero. (A "primary
-    /// ignorable" is a CE with only a primary weight; a "secondary
-    /// ignorable" has primary 0 and a secondary weight; and so on.)
+    /// true when `quad` is ignorable at `level` — its weight at `level`
+    /// is 0 (the level is "ignored") and at least one higher level carries
+    /// a weight, so the CE is not completely ignorable. Per the UCA table
+    /// (UTS #35 part 5, "Specifying Logical Positions"): a primary
+    /// ignorable has p = ignore (primary 0, e.g. most combining marks); a
+    /// secondary ignorable has p, s = ignore; a tertiary ignorable has
+    /// p, s, t = ignore.
     private func isIgnorableAtLevel(_ quad: WeightQuad, level: Int) -> Bool {
-        for l in 1..<level where quad.weight(atLevel: l) != 0 { return false }
-        return quad.weight(atLevel: level) != 0
+        guard quad.weight(atLevel: level) == 0 else { return false }
+        for l in (level + 1)...4 where quad.weight(atLevel: l) != 0 { return true }
+        return false
     }
 
     /// true when `primary` is already used as a primary weight by some
