@@ -2,16 +2,19 @@
 /// "Collation Tailorings").
 ///
 /// The parser reads a sequence of rule chains. A chain is a reset
-/// (`& string`) followed by one or more relations. A relation is an
-/// operator (`=`, `<`, `<<`, `<<<`, `<<<<`, optionally starred with `*`)
-/// applied to a relation string that may carry a prefix (`| context`)
-/// and an expansion (`/ ext`). Strings are sequences of code points,
-/// written as literals, `\uhhhh`/`\U00hhhhhh` escapes, or apostrophe-
-/// quoted text.
+/// (`& string`, optionally preceded by `[before N]`-style commands)
+/// followed by one or more relations. A relation is an operator (`=`,
+/// `<`, `<<`, `<<<`, `<<<<`, optionally starred with `*`) applied to a
+/// relation string that may carry a prefix (`| context`) and an
+/// expansion (`/ ext`). Strings are sequences of code points, written
+/// as literals, `\uhhhh`/`\Uhhhhhh`/`\xhh` escapes, or apostrophe-
+/// quoted text. A starred relation string is a list of single code
+/// points or `-`-separated ranges.
 
 /// Parse a sequence of LDML collation tailoring rules from `source`.
-/// Returns the rules in order. Throws on a syntax error.
-public func parseTailoringRules(_ source: String) throws -> [TailoringRule] {
+/// Returns the rule chains and standalone commands in order. Throws on
+/// a syntax error.
+public func parseTailoringRules(_ source: String) throws -> TailoringRuleSet {
     var parser = RuleParser(scalars: Array(source.unicodeScalars))
     return try parser.parse()
 }
@@ -36,7 +39,7 @@ struct RuleParser {
         let i = pos + offset
         return i < scalars.count ? scalars[i] : nil
     }
-    mutating func advance() { pos += 1 }
+
     mutating func skipIgnorable() {
         while let s = peek() {
             if s == " " || s == "\t" || s == "\n" || s == "\r" {
@@ -50,43 +53,128 @@ struct RuleParser {
         }
     }
 
-    mutating func parse() throws -> [TailoringRule] {
-        var rules: [TailoringRule] = []
+    mutating func parse() throws -> TailoringRuleSet {
+        var chains: [TailoringChain] = []
+        var commands: [String] = []
         while true {
             skipIgnorable()
             if isAtEnd { break }
-            guard let s = peek(), s == "&" else {
+            guard let s = peek() else { break }
+            if s == "[" {
+                commands.append(try parseCommand())
+                continue
+            }
+            guard s == "&" else {
                 throw TailoringError("expected '&' at a reset position")
             }
             pos += 1
             skipIgnorable()
-            let reset = try parseString()
-            skipIgnorable()
-            while !isAtEnd, isOperatorStart {
-                let (op, starred) = try parseOperator()
-                skipIgnorable()
-                var relation = try parseString()
-                skipIgnorable()
-                var prefix: [UInt32] = []
-                var expansion: [UInt32] = []
-                if let c = peek(), c == "|" {
-                    pos += 1
-                    skipIgnorable()
-                    prefix = try parseString()
-                    skipIgnorable()
-                }
-                if let c = peek(), c == "/" {
-                    pos += 1
-                    skipIgnorable()
-                    expansion = try parseString()
-                }
-                rules.append(TailoringRule(reset: reset, relationOperator: op,
-                                           relation: relation, starred: starred,
-                                           prefix: prefix, expansion: expansion))
+            // Commands may follow the `&`, before the reset string.
+            var chainCommands: [String] = []
+            while !isAtEnd, peek() == "[" {
+                chainCommands.append(try parseCommand())
                 skipIgnorable()
             }
+            let reset = try parseString()
+            skipIgnorable()
+            var relations: [TailoringRelation] = []
+            while !isAtEnd, isOperatorStart {
+                relations.append(try parseRelation())
+                skipIgnorable()
+            }
+            chains.append(TailoringChain(commands: chainCommands, reset: reset,
+                                         relations: relations))
         }
-        return rules
+        return TailoringRuleSet(chains: chains, commands: commands)
+    }
+
+    /// Parse a `[...]` command; returns its text without the brackets.
+    /// Nested brackets (as in `[suppressContractions [Љ-ґ]]`) are kept.
+    mutating func parseCommand() throws -> String {
+        pos += 1 // consume '['
+        var text = ""
+        var depth = 1
+        while let s = peek() {
+            if s == "[" { depth += 1 }
+            if s == "]" {
+                depth -= 1
+                if depth == 0 {
+                    pos += 1
+                    return text.trimmingCharacters(in: .whitespaces)
+                }
+            }
+            text.unicodeScalars.append(s)
+            pos += 1
+        }
+        throw TailoringError("unterminated '[' command")
+    }
+
+    /// Parse one relation: operator, then its string (starred lists use
+    /// ranges), then optional prefix and expansion.
+    mutating func parseRelation() throws -> TailoringRelation {
+        let (op, starred) = try parseOperator()
+        skipIgnorable()
+        var relation: [UInt32] = []
+        var ranges: [(UInt32, UInt32)] = []
+        if starred {
+            ranges = try parseStarredRangeList()
+        } else {
+            relation = try parseString()
+        }
+        skipIgnorable()
+        var prefix: [UInt32] = []
+        var expansion: [UInt32] = []
+        if let c = peek(), c == "|" {
+            pos += 1
+            skipIgnorable()
+            prefix = try parseString()
+            skipIgnorable()
+        }
+        if let c = peek(), c == "/" {
+            pos += 1
+            skipIgnorable()
+            expansion = try parseString()
+        }
+        return TailoringRelation(relationOperator: op, relation: relation,
+                                 starred: starred, ranges: ranges,
+                                 prefix: prefix, expansion: expansion)
+    }
+
+    /// Parse a starred list: single code points and `-`-separated
+    /// ranges. Items are adjacent (no separator); the list ends at
+    /// white space or a syntax character (`&`, `=`, `<`, `|`, `/`).
+    mutating func parseStarredRangeList() throws -> [(UInt32, UInt32)] {
+        var ranges: [(UInt32, UInt32)] = []
+        while true {
+            guard let s = peek() else { break }
+            // White space or a syntax character ends the list.
+            if s == " " || s == "\t" || s == "\n" || s == "\r" { break }
+            if s == "&" || s == "=" || s == "<" || s == "|" || s == "/" { break }
+            var first = try parseOneStarredScalar()
+            var last = first
+            if peek() == "-" {
+                pos += 1
+                last = try parseOneStarredScalar()
+            }
+            ranges.append((first, last))
+        }
+        return ranges
+    }
+
+    /// Parse exactly one code point of a starred list: an escape or a
+    /// single literal scalar.
+    mutating func parseOneStarredScalar() throws -> UInt32 {
+        guard let s = peek() else { throw TailoringError("expected a code point") }
+        if s == "\\" {
+            var result: [UInt32] = []
+            try appendEscaped(&result)
+            guard result.count == 1 else {
+                throw TailoringError("starred list item must be a single code point")
+            }
+            return result[0]
+        }
+        pos += 1
+        return s.value
     }
 
     var isOperatorStart: Bool {
@@ -120,7 +208,7 @@ struct RuleParser {
 
     /// Parse a string of code points. Stops at white space or at a syntax
     /// character (`=`, `<`, `|`, `/`) outside quotes. Handles apostrophe
-    /// quoting and `\\u`/`\\U` escapes.
+    /// quoting and `\\u`/`\\U`/`\\x` escapes.
     mutating func parseString() throws -> [UInt32] {
         var result: [UInt32] = []
         var quoted = false
@@ -192,6 +280,18 @@ struct RuleParser {
         case "t": result.append(9); pos += 1
         case "n": result.append(10); pos += 1
         case "r": result.append(13); pos += 1
+        case "x":
+            // \xhh: exactly two hex digits.
+            pos += 1
+            var hex = ""
+            for _ in 0..<2 {
+                guard let h = peek(), isHexDigit(h) else { throw TailoringError("bad \\x escape") }
+                hex.unicodeScalars.append(h)
+                pos += 1
+            }
+            if let v = UInt32(hex, radix: 16), let scalar = Unicode.Scalar(v) {
+                result.append(scalar.value)
+            }
         default:
             if let cp = scalarValue(of: e) { result.append(cp) }
             pos += 1
