@@ -774,12 +774,57 @@ public struct TailoredCollator: Sendable {
                 i += 1
                 continue
             }
-            // No tailored entry: fall back to the root collation.
-            let root = UnicodeCollation.collationElements(String(Unicode.Scalar(scalars[i])!), source: source)
-            elements.append(contentsOf: root)
+            // No tailored entry: fall back to the root collation. Look
+            // the scalar up directly (it is already NFD, so no further
+            // normalization is needed) instead of calling the root's
+            // string-level collationElements, which re-normalizes.
+            elements.append(contentsOf: rootElements(forScalar: scalars[i], source: source))
             i += 1
         }
         return elements
+    }
+
+    /// The root collation's elements for a single already-NFD scalar: its
+    /// DUCET entry, or its implicit-weight pair, or the unassigned pair.
+    /// This avoids the string-level normalization for the tailoring's
+    /// per-scalar root fallback.
+    private func rootElements(forScalar scalar: UInt32, source: CollationSource) -> [CollationElement] {
+        if let entry = DUCETLookup.entry(for: scalar, source: source) {
+            return entry.weights.map {
+                CollationElement(primary: $0.primary, secondary: $0.secondary,
+                                 tertiary: $0.tertiary, isVariable: $0.isVariable,
+                                 scalars: [scalar])
+            }
+        }
+        if let range = DUCETLookup.implicitRange(for: scalar) {
+            let aaaa: UInt16
+            let bbbb: UInt16
+            switch range.kind {
+            case 1:
+                aaaa = 0xFB40 + UInt16(scalar >> 15)
+                bbbb = UInt16((scalar & 0x7FFF) | 0x8000)
+            case 2:
+                aaaa = 0xFB80 + UInt16(scalar >> 15)
+                bbbb = UInt16((scalar & 0x7FFF) | 0x8000)
+            default:
+                aaaa = range.weight
+                bbbb = UInt16((scalar - range.base) | 0x8000)
+            }
+            return [
+                CollationElement(primary: aaaa, secondary: 0x0020, tertiary: 0x0002,
+                                 isVariable: false, scalars: [scalar]),
+                CollationElement(primary: bbbb, secondary: 0, tertiary: 0,
+                                 isVariable: false, scalars: [scalar]),
+            ]
+        }
+        // Unassigned (UTS #10 section 10.1.2, Table 16): AAAA =
+        // 0xFBC0 + (CP >> 15), BBBB = (CP & 0x7FFF) | 0x8000.
+        return [
+            CollationElement(primary: 0xFBC0 + UInt16(scalar >> 15), secondary: 0x0020,
+                             tertiary: 0x0002, isVariable: false, scalars: [scalar]),
+            CollationElement(primary: UInt16((scalar & 0x7FFF) | 0x8000), secondary: 0,
+                             tertiary: 0, isVariable: false, scalars: [scalar]),
+        ]
     }
 
     /// The sort key of a string under this tailoring.

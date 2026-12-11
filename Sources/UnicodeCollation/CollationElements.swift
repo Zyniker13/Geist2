@@ -185,7 +185,16 @@ public enum DUCETLookup: Sendable {
 /// per group, in order.
 public func collationElements(_ string: String,
                               source: CollationSource = .ducet) -> [CollationElement] {
-    let nfd = UnicodeNormalization.normalize(string, to: .nfd)
+    // Fast path: when the string is already NFD (the common case for
+    // Latin-1 text and precomposed input), skip the full normalization.
+    // `isNormalized` has a sound quick-check fast path, so this is a
+    // cheap guard, not a second normalization.
+    let nfd: String
+    if UnicodeNormalization.isNormalized(string, to: .nfd) {
+        nfd = string
+    } else {
+        nfd = UnicodeNormalization.normalize(string, to: .nfd)
+    }
     let scalars = nfd.unicodeScalars.map { UInt32($0.value) }
     var elements: [CollationElement] = []
     var i = 0

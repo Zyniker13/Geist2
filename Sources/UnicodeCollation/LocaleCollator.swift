@@ -83,6 +83,10 @@ public struct LocaleCollator: Sendable {
     public let collationType: String
     /// The tailorings applied, in CLDR fallback order.
     public let tailorings: [CLDRLocaleTailoring]
+    /// The tailored collator the locale's rules build on the CLDR root,
+    /// built once at init so `sortKey`/`compare` do not rebuild it per
+    /// call.
+    let builtCollator: TailoredCollator
 
     /// Build the collator for a locale identifier (e.g. `de-AT`,
     /// `zh-u-co-pinyin`, `fr-CA-u-co-phonebk`) with CLDR's fallback.
@@ -91,21 +95,22 @@ public struct LocaleCollator: Sendable {
         self.localeIdentifier = identifier
         self.collationType = parsed.type
         self.tailorings = CLDRLocaleTailoring.resolve(locale: parsed.locale, type: parsed.type)
+        self.builtCollator = LocaleCollator.buildCollator(self.tailorings)
     }
 
     /// The sort key of a string under this collator.
     public func sortKey(_ string: String, strength: Strength = .tertiary) -> [UInt8] {
-        collator.sortKey(string, strength: strength)
+        builtCollator.sortKey(string, strength: strength)
     }
 
     /// Compare two strings under this collator.
     public func compare(_ a: String, _ b: String, strength: Strength = .tertiary) -> ComparisonResult {
-        collator.compare(a, b, strength: strength)
+        builtCollator.compare(a, b, strength: strength)
     }
 
     /// The tailored collator the locale's rules build on the CLDR root.
     public var collator: TailoredCollator {
-        LocaleCollator.buildCollator(tailorings)
+        builtCollator
     }
 
     /// Build a `TailoredCollator` by applying each tailoring's rules, in
