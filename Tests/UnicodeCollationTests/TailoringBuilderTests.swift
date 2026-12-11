@@ -110,3 +110,17 @@ import Testing
     let col = TailoredCollator(rules: set)
     #expect(col.compare("ab", "c", strength: .primary) == .orderedAscending)
 }
+
+@Test func s35_logicalPositionLastSecondaryIgnorableStacks() {
+    // `[last secondary ignorable]` (UTS #35 part 5, "Specifying Logical
+    // Positions") maps the reset to the last secondary-ignorable CE; each
+    // relation lands just past it, and consecutive rules on the same
+    // position stack (the position adjusts to preceding rules).
+    let set = try! parseTailoringRules("""
+    &[last secondary ignorable]<<<x
+    &[last secondary ignorable]<<<y
+    """)
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("x", "y", strength: .tertiary) == .orderedAscending)
+    #expect(col.compare("y", "x", strength: .tertiary) == .orderedDescending)
+}

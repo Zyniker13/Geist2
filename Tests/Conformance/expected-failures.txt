@@ -72,8 +72,6 @@
 1033 before 1 first regular last variable maxVariable
 # [last primary ignorable] logical position.
 1043 last primary ignorable
-# [last secondary ignorable] logical position.
-1053 last secondary ignorable
 # [before 1] [before 2] [before 3] with [first primary]/[first variable].
 1067 before 1 before 2 before 3 first primary first variable
 # [before 1] [before 2] [before 3] with [first primary]/[first regular]/[last variable].

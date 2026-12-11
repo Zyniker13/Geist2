@@ -166,6 +166,12 @@ public struct TailoredCollator: Sendable {
 
     /// Apply one rule chain to the working table.
     private mutating func apply(_ chain: TailoringChain) {
+        // The chain's logical-position command, if any, so a following
+        // chain using the same position builds on this result.
+        var chainLogicalPosition: (first: Bool, level: Int)?
+        for command in chain.commands {
+            if let lp = parseLogicalPosition(command) { chainLogicalPosition = lp }
+        }
         // The reset position maps to the current collation elements.
         var current = resetElements(chain)
         var lastAssigned: [WeightQuad]?
@@ -207,15 +213,23 @@ public struct TailoredCollator: Sendable {
         // following `[before N]` chain resetting the same string builds
         // on it (UTS #35 part 5: each relation uses and modifies the
         // elements of the immediately preceding reset position or
-        // relation), instead of re-deriving from the stale table.
-        if let quad = lastAssigned, !chain.reset.isEmpty {
-            lastRelation = (key: chain.reset, elements: quad)
+        // relation), instead of re-deriving from the stale table. For a
+        // logical-position chain the reset is empty, so key it by the
+        // logical position itself.
+        if let quad = lastAssigned {
+            if let lp = chainLogicalPosition {
+                lastRelation = (key: [], elements: quad, logicalPosition: lp)
+            } else if !chain.reset.isEmpty {
+                lastRelation = (key: chain.reset, elements: quad, logicalPosition: nil)
+            }
         }
     }
 
     /// The most recent relation's assigned key and elements, for a
-    /// following `[before N]` reset on the same key.
-    private var lastRelation: (key: [UInt32], elements: [WeightQuad])?
+    /// following `[before N]` or logical-position reset that builds on
+    /// it.
+    private var lastRelation: (key: [UInt32], elements: [WeightQuad],
+                               logicalPosition: (first: Bool, level: Int)?)?
 
     /// The reset position's collation elements, honouring `[before N]`
     /// and the logical-position commands.
@@ -224,12 +238,35 @@ public struct TailoredCollator: Sendable {
         // the reset string's own weight at level N, so the following
         // relation (at the same strength) lands just below it.
         var beforeLevel: Int?
+        // A `[first/last <level> ignorable]` command (UTS #35 part 5,
+        // "Specifying Logical Positions") maps the reset to a single CE
+        // at the boundary of the given weight class, so the following
+        // relation lands just past that boundary.
+        var logicalPosition: (first: Bool, level: Int)?
         for command in chain.commands {
             if command.hasPrefix("before ") {
                 let rest = command.dropFirst("before ".count)
                 if let n = Int(rest.trimmingCharacters(in: .whitespaces)), (1...3).contains(n) {
                     beforeLevel = n
                 }
+            } else if let lp = parseLogicalPosition(command) {
+                logicalPosition = lp
+            }
+        }
+        // A logical-position reset maps to a single boundary CE; the
+        // reset string itself is not looked up. Each special reset
+        // position adjusts to the effects of preceding rules (UTS #35
+        // part 5, "Specifying Logical Positions"): when the previous
+        // chain used the same logical position, build on its result so
+        // consecutive rules stack instead of colliding on one weight.
+        if let lp = logicalPosition {
+            if let last = lastRelation, let lastLP = last.logicalPosition,
+               lastLP.first == lp.first && lastLP.level == lp.level,
+               let prev = last.elements.last {
+                return [prev]
+            }
+            if let boundary = logicalBoundaryCE(first: lp.first, level: lp.level) {
+                return [boundary]
             }
         }
         let elements = lookup(chain.reset)
@@ -274,6 +311,77 @@ public struct TailoredCollator: Sendable {
         var result = Array(elements[0...index])
         result[result.count - 1] = quad
         return result
+    }
+
+    /// Parse a `[first/last <level> ignorable]` logical-position command
+    /// (UTS #35 part 5, "Specifying Logical Positions"). Returns the
+    /// direction (first/last) and the level (1, 2, or 3), or nil.
+    private func parseLogicalPosition(_ command: String) -> (first: Bool, level: Int)? {
+        let lower = command.lowercased()
+        let first: Bool
+        if lower.hasPrefix("first ") {
+            first = true
+        } else if lower.hasPrefix("last ") {
+            first = false
+        } else {
+            return nil
+        }
+        let rest = lower.dropFirst(first ? "first ".count : "last ".count)
+        // The level word: primary, secondary, tertiary (also variable,
+        // regular, trailing, implicit — those are not ignorable classes).
+        let level: Int
+        if rest.hasPrefix("primary ") {
+            level = 1
+        } else if rest.hasPrefix("secondary ") {
+            level = 2
+        } else if rest.hasPrefix("tertiary ") {
+            level = 3
+        } else {
+            return nil
+        }
+        // Only the ignorable classes are supported here.
+        guard rest.hasSuffix("ignorable") else { return nil }
+        return (first, level)
+    }
+
+    /// The single boundary collation element for a logical position
+    /// (UTS #35 part 5, "Specifying Logical Positions"). `first` selects
+    /// the lowest (true) or highest (false) CE of the `level` weight
+    /// class; the returned CE carries only that level's weight so a
+    /// following relation increments just past the boundary.
+    private func logicalBoundaryCE(first: Bool, level: Int) -> WeightQuad? {
+        var weights: [UInt16] = []
+        for quads in singles.values {
+            for q in quads {
+                let w = q.weight(atLevel: level)
+                if w != 0 && isIgnorableAtLevel(q, level: level) {
+                    weights.append(w)
+                }
+            }
+        }
+        for group in contractions.values {
+            for quads in group.values {
+                for q in quads {
+                    let w = q.weight(atLevel: level)
+                    if w != 0 && isIgnorableAtLevel(q, level: level) {
+                        weights.append(w)
+                    }
+                }
+            }
+        }
+        guard let boundary = first ? weights.min() : weights.max() else { return nil }
+        var quad = WeightQuad(0, 0, 0)
+        quad.setWeight(boundary, atLevel: level)
+        return quad
+    }
+
+    /// true when `quad` is ignorable at `level` — every level below
+    /// `level` is 0 and the level's own weight is nonzero. (A "primary
+    /// ignorable" is a CE with only a primary weight; a "secondary
+    /// ignorable" has primary 0 and a secondary weight; and so on.)
+    private func isIgnorableAtLevel(_ quad: WeightQuad, level: Int) -> Bool {
+        for l in 1..<level where quad.weight(atLevel: l) != 0 { return false }
+        return quad.weight(atLevel: level) != 0
     }
 
     /// true when `primary` is already used as a primary weight by some
