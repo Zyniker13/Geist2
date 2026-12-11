@@ -44,6 +44,12 @@ struct RuleParser {
         while let s = peek() {
             if s == " " || s == "\t" || s == "\n" || s == "\r" {
                 pos += 1
+            } else if s == "\u{200E}" || s == "\u{200F}" {
+                // A left-to-right or right-to-left mark (U+200E/U+200F)
+                // between tokens is not rule syntax: the Arabic CLDR
+                // tailorings carry them as text-direction markers, and
+                // ICU strips them between tokens.
+                pos += 1
             } else if s == "#" {
                 // A comment runs to the end of the line.
                 while let c = peek(), c != "\n" { pos += 1 }
@@ -154,23 +160,65 @@ struct RuleParser {
 
     /// Parse a starred list: single code points and `-`-separated
     /// ranges. Items are adjacent (no separator); the list ends at
-    /// white space or a syntax character (`&`, `=`, `<`, `|`, `/`).
+    /// white space or a syntax character (`&`, `=`, `<`, `|`, `/`). An
+    /// item may be apostrophe-quoted (a quoted string of one or more
+    /// code points, as in the en_US_POSIX tailoring's `<' '-'/'`).
     mutating func parseStarredRangeList() throws -> [(UInt32, UInt32)] {
         var ranges: [(UInt32, UInt32)] = []
         while true {
+            skipIgnorable()
             guard let s = peek() else { break }
             // White space or a syntax character ends the list.
             if s == " " || s == "\t" || s == "\n" || s == "\r" { break }
             if s == "&" || s == "=" || s == "<" || s == "|" || s == "/" { break }
-            var first = try parseOneStarredScalar()
+            var first = try parseStarredItem()
             var last = first
+            skipIgnorable()
             if peek() == "-" {
                 pos += 1
-                last = try parseOneStarredScalar()
+                last = try parseStarredItem()
             }
             ranges.append((first, last))
         }
         return ranges
+    }
+
+    /// Parse one starred-list item: an escape, an apostrophe-quoted
+    /// string, or a single literal scalar. A quoted item yields its code
+    /// points; a starred range bound must be a single code point.
+    mutating func parseStarredItem() throws -> UInt32 {
+        guard let s = peek() else { throw TailoringError("expected a code point") }
+        if s == "'" {
+            // An apostrophe-quoted string: a complete token. Parse it
+            // directly (not via parseString, which concatenates a quoted
+            // string with following characters) so `' '-'/'` is two
+            // separate bounds and `''` is a literal apostrophe.
+            pos += 1 // consume the opening quote
+            var result: [UInt32] = []
+            while let c = peek() {
+                if c == "'" {
+                    if peek(1) == "'" {
+                        // A doubled apostrophe is a literal apostrophe.
+                        result.append(0x27)
+                        pos += 2
+                        continue
+                    }
+                    pos += 1 // consume the closing quote
+                    break
+                }
+                if c == "\\" {
+                    try appendEscaped(&result)
+                    continue
+                }
+                result.append(c.value)
+                pos += 1
+            }
+            guard result.count == 1 else {
+                throw TailoringError("starred list item must be a single code point")
+            }
+            return result[0]
+        }
+        return try parseOneStarredScalar()
     }
 
     /// Parse exactly one code point of a starred list: an escape or a

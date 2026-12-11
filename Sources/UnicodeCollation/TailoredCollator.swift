@@ -113,9 +113,17 @@ public struct TailoredCollator: Sendable {
     private var level2Index: [KeyedQuad]?
     /// Sorted level-3 keys for the clamp.
     private var level3Index: [KeyedQuad]?
+    /// The set of primary weights already used by some element. `[before
+    /// N]` placement asks "is this primary free?" in a loop; a Set keeps
+    /// that O(1) instead of rebuilding or scanning the level index.
+    private var usedPrimaries: Set<UInt16> = []
 
     /// The root source the tailoring builds on.
     public let source: CollationSource
+    /// Backwards secondary (UTS #10 D46): compare the second level's
+    /// weights in reversed order. Set from a `[backwards 2]` command or
+    /// the `kb`/`colbackwards` setting.
+    public var backwardsSecondary: Bool = false
 
     /// Build a tailoring by applying `rules` on the root collation
     /// `source`.
@@ -143,6 +151,18 @@ public struct TailoredCollator: Sendable {
         self.singles = singles
         self.contractions = contractions
         self.prefixes = [:]
+        // Seed the used-primary set from the root collation so `[before
+        // N]` placement sees the root's primaries as taken.
+        var usedPrimaries: Set<UInt16> = []
+        for quads in singles.values {
+            for q in quads where q.primary != 0 { usedPrimaries.insert(q.primary) }
+        }
+        for group in contractions.values {
+            for quads in group.values {
+                for q in quads where q.primary != 0 { usedPrimaries.insert(q.primary) }
+            }
+        }
+        self.usedPrimaries = usedPrimaries
         // Apply the rules in order.
         for chain in rules.chains {
             apply(chain)
@@ -403,17 +423,11 @@ public struct TailoredCollator: Sendable {
     }
 
     /// true when `primary` is already used as a primary weight by some
-    /// element in the working table.
+    /// element in the working table. O(1) via the used-primary set:
+    /// `[before N]` placement asks this in a loop, and a full scan or a
+    /// rebuilt index per call made the large tailorings take minutes.
     private func isPrimaryTaken(_ primary: UInt16) -> Bool {
-        for q in singles.values {
-            for e in q where e.primary == primary { return true }
-        }
-        for group in contractions.values {
-            for quads in group.values {
-                for e in quads where e.primary == primary { return true }
-            }
-        }
-        return false
+        usedPrimaries.contains(primary)
     }
 
     /// true when `weight` at `level` is already used by some element with
@@ -571,15 +585,31 @@ public struct TailoredCollator: Sendable {
         default: return nil
         }
         // Walk the sorted index for weights greater than `mine` that
-        // share the higher-level combination.
+        // share the higher-level combination. Binary-search the first
+        // entry with a weight above `mine`, so the scan starts near the
+        // increment instead of walking the whole 40k-entry index: with
+        // large tailorings (thousands of increments) the linear walk was
+        // the builder's hot path.
         var best: UInt16?
-        for item in index {
-            let w = item.quad.weight(atLevel: level)
-            if w <= mine { continue }
+        var lo = 0
+        var hi = index.count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if index[mid].quad.weight(atLevel: level) <= mine {
+                lo = mid + 1
+            } else {
+                hi = mid
+            }
+        }
+        var i = lo
+        while i < index.count {
+            let w = index[i].quad.weight(atLevel: level)
+            if w <= mine { i += 1; continue }
             if best != nil { break } // sorted: the first is the smallest
-            if sameHigherCombination(item.quad, of: quad, level: level) {
+            if sameHigherCombination(index[i].quad, of: quad, level: level) {
                 best = w
             }
+            i += 1
         }
         return best
     }
@@ -687,6 +717,12 @@ public struct TailoredCollator: Sendable {
         } else {
             contractions[key[0], default: [:]][key] = finalQuads
         }
+        // Maintain the used-primary set as the working table changes
+        // (`[before N]` placement reads it). The sorted level indexes are
+        // built once lazily for the clamp and are not updated per assign:
+        // updating them made the large starred-range locales (ja/standard,
+        // ko/standard) O(n^2).
+        for q in finalQuads where q.primary != 0 { usedPrimaries.insert(q.primary) }
     }
 
     /// The collation elements of a string under this tailoring, for the
@@ -749,7 +785,8 @@ public struct TailoredCollator: Sendable {
     /// The sort key of a string under this tailoring.
     public func sortKey(_ string: String, strength: Strength = .tertiary) -> [UInt8] {
         buildSortKey(from: collationElements(string), string: string,
-                     strength: strength, variable: .nonIgnorable)
+                     strength: strength, variable: .nonIgnorable,
+                     backwardsSecondary: backwardsSecondary)
     }
 
     /// Compare two strings under this tailoring.

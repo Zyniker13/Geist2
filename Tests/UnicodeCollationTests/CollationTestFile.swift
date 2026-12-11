@@ -28,6 +28,9 @@ struct CollationTest {
         /// `@ rules` header and the next `@`/`* compare`), or nil when
         /// the block is not a rules block. M6 parses and applies it.
         var rulesText: String?
+        /// The `@ locale <tag>` identifier when the block is a locale
+        /// block, or nil otherwise. M7 resolves it to CLDR tailorings.
+        var localeIdentifier: String?
     }
 
     let sections: [Section]
@@ -42,6 +45,7 @@ struct CollationTest {
         var inCompare = false
         var usesTailoringOrLocale = false
         var rulesText: String?
+        var localeIdentifier: String?
 
         func flush() {
             if inCompare {
@@ -49,7 +53,8 @@ struct CollationTest {
                                         lines: current.map { (relation: $0.0, level: $0.1, text: $0.2, hadSurrogate: $0.3) },
                                         lineNumber: sectionLine,
                                         usesTailoringOrLocale: usesTailoringOrLocale,
-                                        rulesText: rulesText))
+                                        rulesText: rulesText,
+                                        localeIdentifier: localeIdentifier))
                 current = []
                 inCompare = false
             }
@@ -70,6 +75,12 @@ struct CollationTest {
                 let isRules = trimmed.hasPrefix("@ rules")
                 usesTailoringOrLocale = isRules || trimmed.hasPrefix("@ locale")
                 rulesText = isRules ? "" : nil
+                if trimmed.hasPrefix("@ locale") {
+                    localeIdentifier = String(trimmed.dropFirst("@ locale".count))
+                        .trimmingCharacters(in: .whitespaces)
+                } else {
+                    localeIdentifier = nil
+                }
                 continue
             }
             if trimmed.hasPrefix("% ") {

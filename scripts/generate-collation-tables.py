@@ -17,7 +17,131 @@ ALLKEYS = os.path.join(REPO, "Tests", "Conformance", "allkeys.txt")
 ALLKEYS_CLDR = os.path.join(REPO, "Tests", "Conformance", "allkeys_CLDR.txt")
 UNICODEDATA = os.path.join(REPO, "Tests", "Conformance", "UnicodeData.txt")
 PROPLIST = os.path.join(REPO, "Tests", "Conformance", "PropList.txt")
+CLDR_COLLATION_DIR = os.path.join(REPO, "Tests", "Conformance", "cldr-collation")
 OUT = os.path.join(REPO, "Sources", "UnicodeCollation", "GeneratedDUCET.swift")
+OUT_LOCALES = os.path.join(REPO, "Sources", "UnicodeCollation", "GeneratedCLDRLocales.swift")
+
+# BCP-47 collation-type aliases (common/bcp47/collation.xml): the short
+# form used in a locale identifier maps to the long form CLDR files use.
+COLLATION_TYPE_ALIASES = {
+    "phonebk": "phonebook",
+    "trad": "traditional",
+    "dict": "dictionary",
+}
+
+COLLATION_TAG = re.compile(r"<collation\s+([^>]*?)>(.*?)</collation\s*>", re.S)
+COLLATION_TYPE_ATTR = re.compile(r"type\s*=\s*['\"]([^'\"]+)['\"]")
+CR_CDATA = re.compile(r"<cr>\s*<!\[CDATA\[(.*?)\]\]>\s*</cr>", re.S)
+IMPORT_RULE = re.compile(r"\[import\s+([^\]]+)\]")
+
+
+def parse_cldr_collation_file(path):
+    """Parse one CLDR collation XML into {(locale, type): rule text}. The
+    locale is the file's base name (de_AT); the type is normalised through
+    the BCP-47 alias table."""
+    locale = os.path.basename(path)[:-len(".xml")]
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    out = {}
+    for m in COLLATION_TAG.finditer(text):
+        attrs, body = m.group(1), m.group(2)
+        tm = COLLATION_TYPE_ATTR.search(attrs)
+        if not tm:
+            continue
+        ctype = tm.group(1).lower()
+        ctype = COLLATION_TYPE_ALIASES.get(ctype, ctype)
+        cr = CR_CDATA.search(body)
+        if cr:
+            out[(locale, ctype)] = cr.group(1)
+    return out
+
+
+def load_cldr_collation_tables():
+    """Load every vendored CLDR collation file into {(locale, type): rules}."""
+    tables = {}
+    if not os.path.isdir(CLDR_COLLATION_DIR):
+        return tables
+    for name in sorted(os.listdir(CLDR_COLLATION_DIR)):
+        if name.endswith(".xml"):
+            tables.update(parse_cldr_collation_file(os.path.join(CLDR_COLLATION_DIR, name)))
+    return tables
+
+
+def resolve_import(target, tables):
+    """Resolve an [import target] to (locale, type), or None. The target is
+    a locale identifier with an optional -u-co-<type> or @collation=<type>
+    extension."""
+    target = target.strip()
+    ctype = "standard"
+    tm = re.search(r"-u-co-([A-Za-z]+)", target, re.I)
+    if tm:
+        ctype = tm.group(1).lower()
+    elif "@" in target:
+        for kv in target.split("@", 1)[1].split(";"):
+            k, _, v = kv.partition("=")
+            if k.strip().lower() == "collation":
+                ctype = v.strip().lower()
+    ctype = COLLATION_TYPE_ALIASES.get(ctype, ctype)
+    loc = re.sub(r"(-u-.*)|(@.*)$", "", target, flags=re.I).strip()
+    return lookup_cldr_tables(tables, loc, ctype)
+
+
+def _normalized_cldr_index(tables):
+    """Map (lowercased locale with - as _, type) -> the table's original
+    (locale, type) key, so lookup is case- and separator-insensitive."""
+    index = {}
+    for (locale, ctype) in tables:
+        norm = locale.lower().replace("-", "_")
+        index[(norm, ctype)] = (locale, ctype)
+    return index
+
+
+def lookup_cldr_tables(tables, locale, ctype):
+    """CLDR fallback: try the locale, then strip subtags right to left
+    (de_AT -> de -> root), for the given collation type. Matching is
+    case- and separator-insensitive (fr-CA finds fr_CA)."""
+    index = _normalized_cldr_index(tables)
+    parts = locale.strip().lower().replace("-", "_").split("_")
+    while parts:
+        cand = "_".join(parts)
+        if (cand, ctype) in index:
+            return index[(cand, ctype)]
+        parts = parts[:-1]
+    if ("root", ctype) in index:
+        return index[("root", ctype)]
+    return None
+
+
+def resolve_cldr_rules(locale, ctype, tables, seen=None):
+    """Resolve the rule text for (locale, ctype), expanding [import] rules
+    first (an import is itself resolved with the same fallback) and then
+    appending the locale's own rules. Returns the concatenated rule text,
+    or None when nothing resolves. `seen` guards import cycles."""
+    if seen is None:
+        seen = set()
+    key = (locale, ctype)
+    if key in seen:
+        return ""
+    seen = seen | {key}
+    found = lookup_cldr_tables(tables, locale, ctype)
+    own = tables.get(found, "") if found else ""
+    parts = []
+    # Expand imports in place: an [import X] line is replaced by X's
+    # resolved rules; other lines are kept as-is.
+    for line in own.splitlines():
+        stripped = line.strip()
+        m = IMPORT_RULE.match(stripped)
+        if m and not stripped.startswith("#"):
+            target = m.group(1).strip()
+            resolved = resolve_import(target, tables)
+            if resolved:
+                sub = resolve_cldr_rules(resolved[0], resolved[1], tables, seen)
+                if sub:
+                    parts.append(sub)
+            continue
+        parts.append(line)
+    return "\n".join(parts)
+
 
 ENTRY = re.compile(r"^([0-9A-F ]+?)\s*;\s*((?:\[[\.\*!]?[0-9A-F]{4}\.[0-9A-F]{4}\.[0-9A-F]{4}\])+)\s*(?:#.*)?$")
 GROUP = re.compile("\\[([\\.\\*!]?)([0-9A-F]{4})\\.([0-9A-F]{4})\\.([0-9A-F]{4})\\]")
@@ -73,6 +197,60 @@ def pack_weights(entries) -> str:
         )
         parts.append(f"{len(cps):02X}{len(groups):02X}{key}{body}")
     return "".join(parts)
+
+
+def _hex_bytes(text: str) -> str:
+    """UTF-8 encode `text` and pack each byte as 2 hex digits."""
+    return "".join(f"{b:02X}" for b in text.encode("utf-8"))
+
+
+def write_cldr_locale_tables() -> int:
+    """Resolve every (locale, type) CLDR collation pair's rules (expanding
+    [import]) and write them to GeneratedCLDRLocales.swift as one packed
+    string literal decoded at first use. Returns the number of tailorings.
+
+    Each record is localeLen(2 hex) typeLen(2 hex) ruleLen(4 hex) — all
+    three lengths in UTF-8 BYTES — then the locale, type, and rule text
+    as UTF-8 bytes packed 2 hex per byte."""
+    tables = load_cldr_collation_tables()
+    if not tables:
+        sys.exit("no CLDR collation files found in " + CLDR_COLLATION_DIR)
+    resolved = []
+    for (locale, ctype) in sorted(tables):
+        rules = resolve_cldr_rules(locale, ctype, tables)
+        if rules is None:
+            continue
+        resolved.append((locale, ctype, rules))
+    blob_parts = []
+    for (locale, ctype, rules) in resolved:
+        loc_hex = _hex_bytes(locale)
+        type_hex = _hex_bytes(ctype)
+        rule_hex = _hex_bytes(rules)
+        blob_parts.append(f"{len(locale.encode('utf-8')):04X}"
+                          f"{len(ctype.encode('utf-8')):04X}"
+                          f"{len(rules.encode('utf-8')):08X}")
+        blob_parts.append(loc_hex)
+        blob_parts.append(type_hex)
+        blob_parts.append(rule_hex)
+    blob = "".join(blob_parts)
+    source = f"""// Generated by scripts/generate-collation-tables.py from the vendored
+// CLDR common/collation/*.xml locale tailorings. Do not edit; regenerate
+// instead.
+//
+// The data lives in one string literal decoded at first use: large typed
+// literals take the compiler past its memory budget on Linux CI. Each
+// record is localeLen(2 hex) typeLen(2 hex) ruleLen(4 hex) — all three
+// lengths in UTF-8 bytes — then the locale, type, and rule text as UTF-8
+// bytes packed 2 hex per byte.
+
+public enum CLDRLocalesData: Sendable {{
+    /// Packed locale tailorings, decoded at first use.
+    static let recordsHex = "{blob}"
+}}
+"""
+    with open(OUT_LOCALES, "w", encoding="utf-8") as f:
+        f.write(source)
+    return len(resolved)
 
 
 def main() -> int:
@@ -207,6 +385,12 @@ public enum DUCETData: Sendable {{
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(source)
     print(f"wrote {OUT}: {len(entries)} entries, {len(implicit)} ranges, {len(cldr_entries)} CLDR entries")
+
+    # M7: the CLDR locale collation tailorings. Resolve every (locale,
+    # type) pair's rules (expanding [import]) and emit them as a packed
+    # string literal decoded at first use, like the DUCET tables.
+    locale_count = write_cldr_locale_tables()
+    print(f"wrote {OUT_LOCALES}: {locale_count} locale tailorings")
     return 0
 
 

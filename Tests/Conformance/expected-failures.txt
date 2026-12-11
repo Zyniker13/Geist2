@@ -173,3 +173,25 @@
 # `@` = [backwards 2] (ICU ticket 9956): backwards secondary within a
 # tailoring.
 2310 @ backwards 2
+
+# --- M7 CLDR locale tailorings: unimplemented features ---
+
+# Estonian/Albanian `[before 1]` primary-before placement: the locale
+# tailorings place a letter before the reset string's primary weight;
+# the builder's `[before N]` handling does not reproduce ICU's placement
+# for these locale-specific chains.
+1525 locale [before 1] placement
+1548 locale [before 1] placement
+# Danish: [caseFirst upper] in the locale tailoring needs the CLDR case
+# weights (the same gap as the M5 caseFirst blocks 623/645/656).
+1721 locale caseFirst
+# de-u-kv-...: collation keywords (kv space shifted, kn numeric, kf case
+# first, kc case level, ks level-4 strength) are not applied by the
+# locale collator.
+2390 locale collation keywords
+# fr@colbAckwards=yes;...: the same collation keywords (colbackwards,
+# kv, colstrength, colalternate) carried in the @keyword form are not
+# applied by the locale collator.
+2402 locale collation keywords
+# el-u-kr-...: script reordering (kr) is not implemented.
+2409 locale script reordering

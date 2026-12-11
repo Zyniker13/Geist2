@@ -93,45 +93,66 @@ func canonicalCombiningClass(_ scalar: UInt32) -> UInt8 {
     combiningClasses[scalar] ?? 0
 }
 
+/// Parse `count` hex digits starting at `pos` in a contiguous ASCII-hex
+/// byte buffer into an integer, advancing `pos`. Avoids the per-field
+/// String allocation of the substring + radix-16 path, which dominated
+/// the first-use table decode (~770K fields).
+@inline(__always)
+private func hexValue(_ bytes: [UInt8], _ pos: inout Int, _ count: Int) -> UInt64 {
+    var value: UInt64 = 0
+    var remaining = count
+    while remaining > 0 {
+        let c = bytes[pos]
+        pos += 1
+        remaining -= 1
+        let digit: UInt64
+        if c >= UInt8("0".utf8.first!) && c <= UInt8("9".utf8.first!) {
+            digit = UInt64(c - UInt8("0".utf8.first!))
+        } else if c >= UInt8("a".utf8.first!) && c <= UInt8("f".utf8.first!) {
+            digit = UInt64(c - UInt8("a".utf8.first!)) + 10
+        } else if c >= UInt8("A".utf8.first!) && c <= UInt8("F".utf8.first!) {
+            digit = UInt64(c - UInt8("A".utf8.first!)) + 10
+        } else {
+            return 0
+        }
+        value = value << 4 | digit
+    }
+    return value
+}
+
 func decodeEntries(_ hex: String) -> [DUCETEntry] {
     // Each entry: 2 length hex, 1 group-count hex, then length code
     // points (6 hex each), then per group: 1 flag hex + 4+4+4 weight hex.
+    // The hex is ASCII, so work on its UTF-8 byte view for O(1) indexing.
+    let bytes = Array(hex.utf8)
     var result: [DUCETEntry] = []
-    var index = hex.startIndex
-    while index < hex.endIndex {
-        let chunk = hex[index...]
-        guard chunk.count >= 3 else { break }
-        let lengthStart = chunk.startIndex
-        let length = Int(UInt8(String(chunk[lengthStart..<chunk.index(lengthStart, offsetBy: 2)]), radix: 16)!)
-        let countStart = chunk.index(lengthStart, offsetBy: 2)
-        let groupCount = Int(UInt8(String(chunk[countStart..<chunk.index(countStart, offsetBy: 2)]), radix: 16)!)
-        var after = chunk.index(countStart, offsetBy: 2)
+    result.reserveCapacity(bytes.count / 30)
+    var pos = 0
+    let n = bytes.count
+    while pos < n {
+        guard n - pos >= 3 else { break }
+        let length = Int(hexValue(bytes, &pos, 2))
+        let groupCount = Int(hexValue(bytes, &pos, 2))
         var scalars: [UInt32] = []
         scalars.reserveCapacity(length)
         for _ in 0..<length {
-            let end = chunk.index(after, offsetBy: 6)
-            scalars.append(UInt32(chunk[after..<end], radix: 16)!)
-            after = end
+            scalars.append(UInt32(hexValue(bytes, &pos, 6)))
         }
         var weights: [DUCETWeight] = []
         weights.reserveCapacity(groupCount)
         for _ in 0..<groupCount {
-            guard after < chunk.endIndex else { break }
-            let flagStart = after
-            let flag = UInt8(String(chunk[flagStart..<chunk.index(flagStart, offsetBy: 2)]), radix: 16)!
-            let wEnd = chunk.index(after, offsetBy: 14)
-            let pStart = chunk.index(after, offsetBy: 2)
-            let w4 = chunk.index(pStart, offsetBy: 4)
-            let w8 = chunk.index(w4, offsetBy: 4)
+            guard n - pos >= 14 else { break }
+            let flag = UInt8(hexValue(bytes, &pos, 2))
+            let primary = UInt16(truncatingIfNeeded: hexValue(bytes, &pos, 4))
+            let secondary = UInt16(truncatingIfNeeded: hexValue(bytes, &pos, 4))
+            let tertiary = UInt16(truncatingIfNeeded: hexValue(bytes, &pos, 4))
             weights.append(DUCETWeight(isVariable: flag == 1,
                                        isNonStarter: flag == 2,
-                                       primary: UInt16(chunk[pStart..<w4], radix: 16)!,
-                                       secondary: UInt16(chunk[w4..<w8], radix: 16)!,
-                                       tertiary: UInt16(chunk[w8..<wEnd], radix: 16)!))
-            after = wEnd
+                                       primary: primary,
+                                       secondary: secondary,
+                                       tertiary: tertiary))
         }
         result.append(DUCETEntry(scalars: scalars, weights: weights))
-        index = after
     }
     return result
 }
