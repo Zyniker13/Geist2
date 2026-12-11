@@ -111,9 +111,7 @@
 
 # Contractions block (line 67): partial-match backout for contraction
 # prefixes and discontiguous matching.
-211 contraction partial-match backout
 215 contraction partial-match backout
-251 contraction partial-match backout
 263 contraction partial-match backout
 # Chained rule `& a < b < c < d& ...`: a second chain after a
 # whitespace-free `&` separator.

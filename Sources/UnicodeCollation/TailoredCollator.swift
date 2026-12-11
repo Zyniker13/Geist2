@@ -769,8 +769,11 @@ public struct TailoredCollator: Sendable {
                 continue
             }
             // Longest contraction match first, contiguous then
-            // discontiguous (UTS #10 section 7.2, S2.1).
-            if let match = longestTailoredContraction(scalars, from: i) {
+            // discontiguous (UTS #10 section 7.2, S2.1). A match must
+            // not reuse a code point an earlier match already consumed
+            // (block 211: the second macron must not contract with the
+            // dot above the first match already took).
+            if let match = longestTailoredContraction(scalars, from: i, consumed: consumed) {
                 let identity = identitySources[match.key] ?? match.key
                 for q in match.quads {
                     elements.append(CollationElement(primary: q.primary,
@@ -837,7 +840,8 @@ public struct TailoredCollator: Sendable {
     /// matches over a skipped cedilla (block 195). The longest reach
     /// wins; the loop tries longer keys first, so equal reaches keep the
     /// longer key.
-    private func longestTailoredContraction(_ scalars: [UInt32], from start: Int) -> ContractionMatch? {
+    private func longestTailoredContraction(_ scalars: [UInt32], from start: Int,
+                                            consumed: Set<Int>) -> ContractionMatch? {
         guard let byKey = contractions[scalars[start]] else { return nil }
         let maxLength = min(8, byKey.keys.reduce(0) { max($0, $1.count) })
         var best: ContractionMatch?
@@ -845,18 +849,27 @@ public struct TailoredCollator: Sendable {
             a.reach > b.reach
         }
         for length in stride(from: maxLength, through: 2, by: -1) {
-            // Contiguous match.
+            // Contiguous match. A member that an earlier match already
+            // consumed disqualifies the whole key (block 211).
             if start + length <= scalars.count {
-                let key = Array(scalars[start..<(start + length)])
-                if let quads = byKey[key] {
-                    let m = ContractionMatch(key: key, quads: quads,
-                                             consumed: Array((start + 1)..<(start + length)),
-                                             reach: start + length)
-                    if best == nil || better(m, than: best!) { best = m }
+                var membersClash = false
+                for p in (start + 1)..<(start + length) where consumed.contains(p) {
+                    membersClash = true
+                    break
+                }
+                if !membersClash {
+                    let key = Array(scalars[start..<(start + length)])
+                    if let quads = byKey[key] {
+                        let m = ContractionMatch(key: key, quads: quads,
+                                                 consumed: Array((start + 1)..<(start + length)),
+                                                 reach: start + length)
+                        if best == nil || better(m, than: best!) { best = m }
+                    }
                 }
             }
             // Discontiguous match over unblocked non-starters.
-            if let m = discontiguousTailoredMatch(byKey, scalars: scalars, start: start, length: length) {
+            if let m = discontiguousTailoredMatch(byKey, scalars: scalars, start: start,
+                                                  length: length, consumedBefore: consumed) {
                 if best == nil || better(m, than: best!) { best = m }
             }
         }
@@ -874,7 +887,8 @@ public struct TailoredCollator: Sendable {
     private func discontiguousTailoredMatch(_ byKey: [[UInt32]: [WeightQuad]],
                                             scalars: [UInt32],
                                             start: Int,
-                                            length: Int) -> ContractionMatch? {
+                                            length: Int,
+                                            consumedBefore: Set<Int>) -> ContractionMatch? {
         for key in byKey.keys.filter({ $0.count == length }).sorted(by: { a, b in
             var i = 0
             while i < a.count && i < b.count {
@@ -886,14 +900,17 @@ public struct TailoredCollator: Sendable {
             let quads = byKey[key]!
             var i = start + 1 // key[0] already matched at scalars[start]
             var member = 1
-            var consumed: [Int] = []
+            var matchConsumed: [Int] = []
             var skipped = false
             var prefixValid = true
             var failed = false
             while member < key.count && i < scalars.count {
+                // A key member must not match a code point an earlier
+                // match already consumed (block 211).
+                if consumedBefore.contains(i) { failed = true; break }
                 if scalars[i] == key[member] {
                     if skipped && !prefixValid { failed = true; break }
-                    consumed.append(i)
+                    matchConsumed.append(i)
                     member += 1
                     i += 1
                 } else {
@@ -917,8 +934,8 @@ public struct TailoredCollator: Sendable {
                 }
             }
             if !failed && member == key.count {
-                return ContractionMatch(key: key, quads: quads, consumed: consumed,
-                                        reach: (consumed.max() ?? start) + 1)
+                return ContractionMatch(key: key, quads: quads, consumed: matchConsumed,
+                                        reach: (matchConsumed.max() ?? start) + 1)
             }
         }
         return nil
