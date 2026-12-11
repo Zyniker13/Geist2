@@ -46,20 +46,8 @@
 723 before 1
 # Rule builds on preceding state across a reset with a prefix (ICU 10105).
 738 plain rule-set gap
-# Prefix mappings (context before) are stored but not applied in lookup.
-824 plain rule-set gap
-# Prefix + contraction together (ICU 10101).
-867 plain rule-set gap
 # Reset position with prefix (pre-context) (ICU 10102).
 876 plain rule-set gap
-# Prefix + contraction together (1) (ICU 10071).
-887 plain rule-set gap
-# Prefix + contraction together (2) (ICU 10071).
-911 plain rule-set gap
-# Prefix + contraction together (3) (ICU 10071).
-930 plain rule-set gap
-# Prefix match takes precedence over a contraction (CLDR 5962).
-945 plain rule-set gap
 # [before 1] [before 2] [before 3] together.
 971 before 1 before 2 before 3
 # [suppressContractions] turns off contractions.
@@ -82,16 +70,12 @@
 1147 before 3 first secondary ignorable
 # Canonical closure on tailored keys (identity source).
 1156 plain rule-set gap
-# Canonical closure on prefix rules (ICU 9444).
-1185 plain rule-set gap
 # Conjoining Jamo map to expansions.
 1209 plain rule-set gap
 # Canonical tail closure (ICU 5913).
 1220 plain rule-set gap
 # Discontiguous contractions across a prefix.
 1236 plain rule-set gap
-# Hangul syllable composition from Jamo.
-1257 plain rule-set gap
 # Hangul syllable composition (continued).
 1293 plain rule-set gap
 # Hangul syllable composition (continued).
@@ -100,20 +84,12 @@
 1359 last primary ignorable
 # [first primary ignorable] logical position.
 1398 first primary ignorable
-# Hangul syllables in prefix and interior of a contraction.
-1412 plain rule-set gap
 # [first primary ignorable] and [first tertiary ignorable].
 1621 first primary ignorable first tertiary ignorable
-# reorder (script/group reordering).
-2084 plain rule-set gap
-# Prefix fallback to shorter prefixes.
-2100 plain rule-set gap
 # Rule builds on preceding state across prefixes.
 2127 plain rule-set gap
 # Rule builds on preceding state across prefixes (continued).
 2165 plain rule-set gap
-# Rule builds on preceding state across prefixes (continued).
-2180 plain rule-set gap
 # Rule builds on preceding state across prefixes (continued).
 2193 plain rule-set gap
 # alternate=shifted with maxVariable.

@@ -129,24 +129,37 @@ struct RuleParser {
 
     /// Parse one relation: operator, then its string (starred lists use
     /// ranges), then optional prefix and expansion.
+    ///
+    /// The LDML syntax is `prefix | relation`: the string BEFORE the
+    /// vertical bar is the pre-context (prefix), and the string AFTER it
+    /// is the relation string that is mapped (UTS #35 part 5, "Context
+    /// Before"; the FractionalUCA `006C | 00B7` form maps 00B7, the
+    /// string after the bar, when it follows 006C). With no bar, the
+    /// single string is the relation and there is no prefix.
     mutating func parseRelation() throws -> TailoringRelation {
         let (op, starred) = try parseOperator()
         skipIgnorable()
-        var relation: [UInt32] = []
+        var first: [UInt32] = []
         var ranges: [(UInt32, UInt32)] = []
         if starred {
             ranges = try parseStarredRangeList()
         } else {
-            relation = try parseString()
+            first = try parseString()
         }
         skipIgnorable()
         var prefix: [UInt32] = []
+        var relation: [UInt32] = []
         var expansion: [UInt32] = []
         if let c = peek(), c == "|" {
             pos += 1
             skipIgnorable()
-            prefix = try parseString()
+            // Before the bar is the pre-context; after it is the
+            // relation string that is mapped.
+            prefix = first
+            relation = try parseString()
             skipIgnorable()
+        } else {
+            relation = first
         }
         if let c = peek(), c == "/" {
             pos += 1

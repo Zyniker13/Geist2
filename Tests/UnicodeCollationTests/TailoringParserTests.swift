@@ -95,11 +95,14 @@ import Testing
 }
 
 @Test func s35_prefixAndExpansion() throws {
-    // A relation with a prefix (context before) and an expansion.
+    // A relation with a prefix (context before) and an expansion. The
+    // LDML syntax is `prefix | relation`: the string before the bar is
+    // the pre-context, the string after it is the relation that is
+    // mapped (UTS #35 part 5, "Context Before").
     let set = try parseTailoringRules("& a < bc | d / e")
     let relation = set.chains[0].relations[0]
-    #expect(relation.relation == Array("bc".unicodeScalars.map { $0.value }))
-    #expect(relation.prefix == Array("d".unicodeScalars.map { $0.value }))
+    #expect(relation.relation == Array("d".unicodeScalars.map { $0.value }))
+    #expect(relation.prefix == Array("bc".unicodeScalars.map { $0.value }))
     #expect(relation.expansion == Array("e".unicodeScalars.map { $0.value }))
 }
 

@@ -737,6 +737,23 @@ public struct TailoredCollator: Sendable {
         var i = 0
         while i < scalars.count {
             var matched = false
+            // A prefix (context-before) mapping matches first (UTS #35
+            // part 5, "Context-Sensitive Mappings"): the relation string
+            // is mapped when the text already consumed before this
+            // position ends with the rule's prefix. Longest relation-key
+            // match wins; the prefix is matched against the consumed text.
+            if let (quads, length) = matchPrefix(scalars, at: i) {
+                for q in quads {
+                    elements.append(CollationElement(primary: q.primary,
+                                                     secondary: q.secondary,
+                                                     tertiary: q.tertiary,
+                                                     quaternary: q.quaternary,
+                                                     isVariable: false,
+                                                     scalars: Array(scalars[i..<(i + length)])))
+                }
+                i += length
+                continue
+            }
             // Longest contraction match first.
             for length in stride(from: min(3, scalars.count - i), through: 2, by: -1) {
                 let key = Array(scalars[i..<(i + length)])
@@ -782,6 +799,36 @@ public struct TailoredCollator: Sendable {
             i += 1
         }
         return elements
+    }
+
+    /// Match a prefix (context-before) mapping at `i`: the longest
+    /// relation key in the `prefixes` table that matches `scalars[i...]`
+    /// AND whose prefix matches the end of the text already consumed
+    /// (`scalars[0..<i]`). Returns the mapped elements and the relation
+    /// key's length, or nil when no prefix rule applies. UTS #35 part 5,
+    /// "Context-Sensitive Mappings": the prefix matches only already-
+    /// consumed text, and longest match wins.
+    private func matchPrefix(_ scalars: [UInt32], at i: Int) -> ([WeightQuad], Int)? {
+        var best: ([WeightQuad], Int)?
+        var bestKeyLength = 0
+        for (key, entry) in prefixes {
+            let keyLength = key.count
+            guard keyLength >= 1, i + keyLength <= scalars.count else { continue }
+            // The relation key must match at i.
+            guard Array(scalars[i..<(i + keyLength)]) == key else { continue }
+            // The prefix must match the end of the consumed text.
+            let prefix = entry.prefix
+            guard !prefix.isEmpty else { continue }
+            let contextStart = i - prefix.count
+            guard contextStart >= 0 else { continue }
+            guard Array(scalars[contextStart..<i]) == prefix else { continue }
+            // Longest relation-key match wins.
+            if keyLength > bestKeyLength {
+                best = (entry.quads, keyLength)
+                bestKeyLength = keyLength
+            }
+        }
+        return best
     }
 
     /// The root collation's elements for a single already-NFD scalar: its
