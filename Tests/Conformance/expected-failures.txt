@@ -68,12 +68,8 @@
 1136 before 2 before 3 first primary ignorable
 # [before 3] with [first secondary ignorable].
 1147 before 3 first secondary ignorable
-# Canonical closure on tailored keys (identity source).
-1156 plain rule-set gap
 # Conjoining Jamo map to expansions.
 1209 plain rule-set gap
-# Canonical tail closure (ICU 5913).
-1220 plain rule-set gap
 # Discontiguous contractions across a prefix.
 1236 plain rule-set gap
 # Hangul syllable composition (continued).
@@ -90,8 +86,6 @@
 2127 plain rule-set gap
 # Rule builds on preceding state across prefixes (continued).
 2165 plain rule-set gap
-# Rule builds on preceding state across prefixes (continued).
-2193 plain rule-set gap
 # alternate=shifted with maxVariable.
 2206 alternate maxVariable
 # Rule builds on preceding state across prefixes (continued).

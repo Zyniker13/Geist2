@@ -138,7 +138,14 @@ public struct TailoredCollator: Sendable {
                 let quads = entry.weights.map {
                     WeightQuad($0.primary, $0.secondary, $0.tertiary)
                 }
-                let key = Self.nfd(entry.scalars)
+                // Key the entry by its raw code points, exactly as the
+                // root engine does (CollationElements.singles /
+                // contractions): the DUCET is indexed by its own keys and
+                // the input is NFD-normalized before matching, so
+                // NFD-normalizing the keys here would decompose
+                // precomposed characters (U+1E91 -> z + circumflex) into
+                // spurious contractions.
+                let key = entry.scalars
                 if key.count == 1 {
                     singles[key[0]] = quads
                 } else {
