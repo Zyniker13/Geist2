@@ -124,3 +124,20 @@ import Testing
     #expect(col.compare("x", "y", strength: .tertiary) == .orderedAscending)
     #expect(col.compare("y", "x", strength: .tertiary) == .orderedDescending)
 }
+
+@Test func s35_logicalPositionLastPrimaryIgnorableClearsHigherLevels() {
+    // `[last primary ignorable]` (UTS #35 part 5, "Specifying Logical
+    // Positions") maps the reset to the last primary-ignorable CE, which
+    // carries higher-level (secondary/tertiary) weights; a relation that
+    // sorts after it must clear those weights too, not just the primary.
+    // Here U+0358 (a primary ignorable, [.0000.004D.0002]) sorts before
+    // x at the secondary level.
+    let set = try! parseTailoringRules("""
+    &[last primary ignorable]<<x<<<y
+    &[last primary ignorable]<<z
+    """)
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("\u{0358}", "x", strength: .secondary) == .orderedAscending)
+    #expect(col.compare("x", "y", strength: .tertiary) == .orderedAscending)
+    #expect(col.compare("y", "z", strength: .secondary) == .orderedAscending)
+}

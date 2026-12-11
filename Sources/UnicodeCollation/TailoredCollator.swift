@@ -344,33 +344,49 @@ public struct TailoredCollator: Sendable {
         return (first, level)
     }
 
-    /// The single boundary collation element for a logical position
-    /// (UTS #35 part 5, "Specifying Logical Positions"). `first` selects
-    /// the lowest (true) or highest (false) CE of the `level` weight
-    /// class; the returned CE carries only that level's weight so a
-    /// following relation increments just past the boundary.
+    /// The boundary collation element for a logical position (UTS #35
+    /// part 5, "Specifying Logical Positions"). `first` selects the
+    /// lowest (true) or highest (false) CE of the `level` weight class;
+    /// the returned CE is that boundary CE itself, carrying its
+    /// higher-level weights, so a following relation increments just past
+    /// the boundary at every level the boundary occupies. (A relation
+    /// that sorts after the last primary ignorable must clear that
+    /// ignorable's secondary/tertiary weights too, not just its primary.)
     private func logicalBoundaryCE(first: Bool, level: Int) -> WeightQuad? {
-        var weights: [UInt16] = []
-        for quads in singles.values {
-            for q in quads {
-                if isIgnorableAtLevel(q, level: level) {
-                    weights.append(q.weight(atLevel: level))
-                }
+        var best: WeightQuad?
+        func consider(_ q: WeightQuad) {
+            guard isIgnorableAtLevel(q, level: level) else { return }
+            guard let b = best else { best = q; return }
+            // Order the ignorable CEs by their weights from `level`
+            // upward; `first` picks the lowest, otherwise the highest.
+            let cmp = compareQuads(q, b, fromLevel: level)
+            if first {
+                if cmp < 0 { best = q }
+            } else {
+                if cmp > 0 { best = q }
             }
+        }
+        for quads in singles.values {
+            for q in quads { consider(q) }
         }
         for group in contractions.values {
             for quads in group.values {
-                for q in quads {
-                    if isIgnorableAtLevel(q, level: level) {
-                        weights.append(q.weight(atLevel: level))
-                    }
-                }
+                for q in quads { consider(q) }
             }
         }
-        guard let boundary = first ? weights.min() : weights.max() else { return nil }
-        var quad = WeightQuad(0, 0, 0)
-        quad.setWeight(boundary, atLevel: level)
-        return quad
+        return best
+    }
+
+    /// Compare two ignorable CEs from `level` upward (levels `level`...4),
+    /// returning a `ComparisonResult`-style Int: negative when `a` sorts
+    /// before `b`, 0 when equal, positive when after.
+    private func compareQuads(_ a: WeightQuad, _ b: WeightQuad, fromLevel level: Int) -> Int {
+        for l in level...4 {
+            let wa = a.weight(atLevel: l)
+            let wb = b.weight(atLevel: l)
+            if wa != wb { return wa < wb ? -1 : 1 }
+        }
+        return 0
     }
 
     /// true when `quad` is ignorable at `level` — its weight at `level`

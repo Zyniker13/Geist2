@@ -48,8 +48,6 @@
 738 plain rule-set gap
 # Prefix mappings (context before) are stored but not applied in lookup.
 824 plain rule-set gap
-# [last primary ignorable] logical position.
-832 last primary ignorable
 # Prefix + contraction together (ICU 10101).
 867 plain rule-set gap
 # Reset position with prefix (pre-context) (ICU 10102).
@@ -70,8 +68,6 @@
 1009 plain rule-set gap
 # [before 1] with [first regular]/[last variable] and maxVariable.
 1033 before 1 first regular last variable maxVariable
-# [last primary ignorable] logical position.
-1043 last primary ignorable
 # [before 1] [before 2] [before 3] with [first primary]/[first variable].
 1067 before 1 before 2 before 3 first primary first variable
 # [before 1] [before 2] [before 3] with [first primary]/[first regular]/[last variable].
