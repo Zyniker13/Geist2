@@ -1,20 +1,18 @@
 # Status
 
-- **Current milestone:** complete (M0–M9).
+- **Current milestone:** M10, close the gaps for 0.2.0 (see ROADMAP.md). Start with step 1.
 - **Last done (M9):** README API guide with examples verified against the real API by `ReadmeExampleTests` (4 tests), `CHANGELOG.md`, and the `v0.1.0` tag on a green-CI commit (both platforms). "Move to BITS-Freeware" is listed under Needs the Maintainer.
 - **Last done (M8):** performance. A benchmark sorts seeded strings with the root collation and the `de`, `ja`, and `zh-u-co-pinyin` tailorings; a quick-mode scaling test (4× input < 8× time) and a 100,000-string quick benchmark run in `scripts/check.sh`, and the numbers are in `docs/PERF.md`. The full 1,000,000-string benchmark (`s8_benchmark`) runs on demand. Fast paths landed: NFD-already-normalized text skips full normalization (Latin-1 fast path), the tailoring's per-scalar root fallback looks the scalar up directly instead of re-normalizing, and `LocaleCollator` builds its tailored collator once at init instead of per call.
 - **Last done (M7):** CLDR locale tailorings. The generator parses the 135 vendored `common/collation/*.xml` files, resolves `[import]` (24 targets, 23 resolvable), and packs 159 `(locale, type)` tailorings into `GeneratedCLDRLocales.swift` as one hex blob decoded at first use. `LocaleCollator` selects by locale identifier with CLDR fallback (`de-AT` → `de` → root; `-u-co-phonebk` → phonebook; `@collation=` keyword form; collation-type fallback per ICU ticket 10149) and honours `[backwards 2]`. The `@ locale`-block harness runs 34 blocks: 28 pass, 6 listed in `expected-failures.txt` with reasons (et/sq `[before 1]` placement, da caseFirst, de-u-kv and fr@ collation keywords, el-u-kr script reordering), 0 unexpected. A test builds every CLDR locale/type without error (159/159). Three performance fixes landed: the table decoder parses hex from a byte buffer (first-use decode 34s → 0.7s), the clamp's next-weight lookup binary-searches the sorted level index, and `[before N]` placement uses a used-primaries Set instead of rebuilding the index (ja/standard 44s → 1.1s).
 - **Last done (M6):** tailoring rules complete to the ROADMAP's "Done when". The LDML rule parser and the `TailoredCollator` builder handle resets, the `=`, `<`, `<<`, `<<<`, `<<<<` operators with starred (`*`) list forms and `-` ranges, `[before N]`, `[first/last <level> ignorable]` logical positions (with stacking and higher-level-weight boundaries), expansions, prefixes, quoting/escapes, and `@` (= `[backwards 2]`). The `@ rules`-block harness runs 141 blocks: 58 fully pass, 83 listed in `expected-failures.txt` with reasons, 0 parse errors, 0 unexpected. Section-numbered tests cover each operator and option. Remaining listed gaps (multi-code-point contraction-reset unit ordering, `[before N]` + logical position, `[import]`, `[suppressContractions]`) are data- or M7-dependent and documented in the skill.
-- **Next step:** none — swift-unicode-collation is complete and tagged v0.1.0.
+- **Next step:** M10 step 1, prefix mappings in lookup.
 - **Blocked on:** nothing.
 - **CI note (2026-12-10):** the DUCET generator packs entries and implicit ranges as string-literal hex decoded at first use; the build stays well under 1 GB. Never print a whole generated file or data file.
 - **Debugging note:** a parser/builder `while` loop that never advances hangs standalone and aborts the test runner under memory pressure ("Object was retained too many times"); diagnose with a standalone binary against the built lib plus `sample <pid>`.
 
 ## Needs the Maintainer
 
-- Move to BITS-Freeware: swift-unicode-collation is complete (M0–M9) and
-  tagged v0.1.0 on a green-CI commit; ready to move the repository to the
-  BITS-Freeware organization.
+- Nothing until M10 is done.
 
 ## Log
 

@@ -59,3 +59,18 @@ Done when: the benchmark and the scaling test run in `scripts/check.sh`, and `do
 ## M9: Documentation and 0.1.0
 README API guide with examples verified against the real API by a test, `CHANGELOG.md`, and tag `v0.1.0`.
 Done when: the tag is pushed on a commit whose CI is green on both platforms. Then list "Move to BITS-Freeware" under Needs the Maintainer.
+
+## M10: Close the gaps, 0.2.0
+A review of 0.1.0 against this roadmap found two gates unmet. M7's "Done when" requires `expected-failures.txt` to be empty, but it still lists 89 `collationtest.txt` comparisons. M8's numbers are debug-mode figures, and the full benchmark's four "~133s" entries are one estimate repeated, not measurements. Close both, in this order, one pull-request-sized step at a time. Each step removes its lines from `expected-failures.txt` in the same commit that makes them pass.
+
+1. **Prefix mappings in lookup** (the "plain rule-set gap" lines whose reason says prefix, and "Reset position with prefix"). The builder stores prefix (pre-context) mappings, but lookup never applies them. Apply them as UTS #10 and LDML define: a prefix rule matches when the text before the current character ends with the prefix, and it takes precedence over the plain mapping. The Japanese long-vowel and iteration-mark rules in `ja` depend on this.
+2. **Contractions: partial-match backout and discontiguous matching in tailorings** (the "contraction partial-match backout" lines). When a longer contraction fails partway, fall back to the longest match found and continue from there. Allow discontiguous matches over non-starters with a canonical combining class higher than the last one matched (UTS #10 S2.1.1 to S2.1.3), exactly as the root table already does.
+3. **Logical positions and `[before N]` placement** (the `before 1`, `before 2`, `before 3`, `first …`, and `last …` lines, plus "chained rule after whitespace-free &"). Follow the LDML collation spec's tailoring algorithm for weight allocation between neighbors, including at the boundaries of the ignorable ranges and of the variable range.
+4. **`[import]`, the remaining settings, and locale keywords** (the `import`, `caseFirst`, `caseLevel`, `strength=`, `alternate maxVariable`, `suppressContractions`, script-reordering, and locale-keyword lines). Resolve the 24th `[import]` target that the generator reports as unresolvable, or record why CLDR itself can't resolve it, in `docs/decisions/`, with a test.
+5. **Release-mode performance.** Run the benchmark with `swift test -c release` (or a release-built benchmark executable), and run the full 1,000,000-string benchmark for real, each collation separately. On macOS, record beside it the same sort done with Foundation's `String.compare(_:options:range:locale:)` for the same locales, as the reference point.
+6. **Tag 0.2.0.** `CHANGELOG.md` gets a 0.2.0 entry, the README states what changed, and `v0.2.0` is tagged on a commit whose CI is green on both platforms.
+
+Done when:
+- `Tests/Conformance/expected-failures.txt` holds no comparison lines (comments may explain the format), so every `collationtest.txt` block passes.
+- `docs/PERF.md` shows measured release-mode times for the quick and full benchmarks, with no estimates, and the root collation's full sort of 1,000,000 strings takes no more than three times as long as Foundation's locale-aware sort of the same strings on the same Mac.
+- Every source file is under 400 lines, and `v0.2.0` is tagged on a commit whose CI is green on both platforms. Then list "Move to BITS-Freeware" under Needs the Maintainer again.
