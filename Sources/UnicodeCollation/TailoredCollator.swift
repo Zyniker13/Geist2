@@ -741,9 +741,16 @@ public struct TailoredCollator: Sendable {
         let nfd = UnicodeNormalization.normalize(string, to: .nfd)
         let scalars = nfd.unicodeScalars.map { UInt32($0.value) }
         var elements: [CollationElement] = []
+        // Positions consumed by a discontiguous contraction's later key
+        // members (UTS #10 section 7.2, S2.1): the skipped non-starters
+        // between them are matched on their own as the scan continues.
+        var consumed = Set<Int>()
         var i = 0
         while i < scalars.count {
-            var matched = false
+            if consumed.contains(i) {
+                i += 1
+                continue
+            }
             // A prefix (context-before) mapping matches first (UTS #35
             // part 5, "Context-Sensitive Mappings"): the relation string
             // is mapped when the text already consumed before this
@@ -761,27 +768,25 @@ public struct TailoredCollator: Sendable {
                 i += length
                 continue
             }
-            // Longest contraction match first.
-            for length in stride(from: min(3, scalars.count - i), through: 2, by: -1) {
-                let key = Array(scalars[i..<(i + length)])
-                if let group = contractions[scalars[i]], let quads = group[key] {
-                    // A tailored key collates identically to its identity
-                    // source (UTS #35 part 5, "Tailored Strings").
-                    let identity = identitySources[key] ?? key
-                    for q in quads {
-                        elements.append(CollationElement(primary: q.primary,
-                                                         secondary: q.secondary,
-                                                         tertiary: q.tertiary,
-                                                         quaternary: q.quaternary,
-                                                         isVariable: false,
-                                                         scalars: identity))
-                    }
-                    i += length
-                    matched = true
-                    break
+            // Longest contraction match first, contiguous then
+            // discontiguous (UTS #10 section 7.2, S2.1).
+            if let match = longestTailoredContraction(scalars, from: i) {
+                let identity = identitySources[match.key] ?? match.key
+                for q in match.quads {
+                    elements.append(CollationElement(primary: q.primary,
+                                                     secondary: q.secondary,
+                                                     tertiary: q.tertiary,
+                                                     quaternary: q.quaternary,
+                                                     isVariable: false,
+                                                     scalars: identity))
                 }
+                // A discontiguous match consumes the key's members but
+                // not the non-starters skipped between them; those are
+                // matched on their own as the scan continues.
+                consumed.formUnion(match.consumed)
+                i += 1
+                continue
             }
-            if matched { continue }
             if let quads = singles[scalars[i]] {
                 // A tailored key collates identically to its identity
                 // source (UTS #35 part 5, "Tailored Strings"): emit the
@@ -806,6 +811,129 @@ public struct TailoredCollator: Sendable {
             i += 1
         }
         return elements
+    }
+
+    /// A tailored contraction match: the matched key, its elements, and
+    /// the input positions of the key's members after the first (the
+    /// first member sits at the scan position). A contiguous match
+    /// consumes every member; a discontiguous match consumes only the
+    /// members, leaving the skipped non-starters to be matched on their
+    /// own.
+    private struct ContractionMatch {
+        let key: [UInt32]
+        let quads: [WeightQuad]
+        let consumed: [Int]
+        /// The position past the last consumed code point.
+        let reach: Int
+    }
+
+    /// The longest tailored contraction at `start`, contiguous and
+    /// discontiguous over unblocked non-starters (UTS #10 section 7.2,
+    /// S2.1). A discontiguous match is only taken when the contiguous
+    /// prefix before the first skip is itself a match — a tailored
+    /// single or a contraction in the table — the "partial-match
+    /// backout" rule that keeps `dz`+acute from matching discontiguously
+    /// when `dz` is not a contraction (block 153) while `a`+ring still
+    /// matches over a skipped cedilla (block 195). The longest reach
+    /// wins; the loop tries longer keys first, so equal reaches keep the
+    /// longer key.
+    private func longestTailoredContraction(_ scalars: [UInt32], from start: Int) -> ContractionMatch? {
+        guard let byKey = contractions[scalars[start]] else { return nil }
+        let maxLength = min(8, byKey.keys.reduce(0) { max($0, $1.count) })
+        var best: ContractionMatch?
+        func better(_ a: ContractionMatch, than b: ContractionMatch) -> Bool {
+            a.reach > b.reach
+        }
+        for length in stride(from: maxLength, through: 2, by: -1) {
+            // Contiguous match.
+            if start + length <= scalars.count {
+                let key = Array(scalars[start..<(start + length)])
+                if let quads = byKey[key] {
+                    let m = ContractionMatch(key: key, quads: quads,
+                                             consumed: Array((start + 1)..<(start + length)),
+                                             reach: start + length)
+                    if best == nil || better(m, than: best!) { best = m }
+                }
+            }
+            // Discontiguous match over unblocked non-starters.
+            if let m = discontiguousTailoredMatch(byKey, scalars: scalars, start: start, length: length) {
+                if best == nil || better(m, than: best!) { best = m }
+            }
+        }
+        return best
+    }
+
+    /// Match a contraction key of `length` members against `scalars`
+    /// starting at `start`, skipping unblocked non-starters between
+    /// members (UTS #10 section 7.2, S2.1.1 to S2.1.3). The contiguous
+    /// prefix before the first skip must be a valid match (a tailored
+    /// single or a contraction); otherwise the discontiguous match is
+    /// refused (the partial-match backout rule). Keys are iterated in
+    /// sorted order so the match is deterministic regardless of Swift's
+    /// per-process dictionary seed.
+    private func discontiguousTailoredMatch(_ byKey: [[UInt32]: [WeightQuad]],
+                                            scalars: [UInt32],
+                                            start: Int,
+                                            length: Int) -> ContractionMatch? {
+        for key in byKey.keys.filter({ $0.count == length }).sorted(by: { a, b in
+            var i = 0
+            while i < a.count && i < b.count {
+                if a[i] != b[i] { return a[i] < b[i] }
+                i += 1
+            }
+            return a.count < b.count
+        }) {
+            let quads = byKey[key]!
+            var i = start + 1 // key[0] already matched at scalars[start]
+            var member = 1
+            var consumed: [Int] = []
+            var skipped = false
+            var prefixValid = true
+            var failed = false
+            while member < key.count && i < scalars.count {
+                if scalars[i] == key[member] {
+                    if skipped && !prefixValid { failed = true; break }
+                    consumed.append(i)
+                    member += 1
+                    i += 1
+                } else {
+                    let cccC2 = canonicalCombiningClass(key[member])
+                    let cccB = canonicalCombiningClass(scalars[i])
+                    // D34/D35: only an unblocked non-starter (ccc(B) > 0
+                    // and ccc(B) < ccc(C2)) may be skipped.
+                    guard cccB > 0 && cccB < cccC2 else { failed = true; break }
+                    if !skipped {
+                        skipped = true
+                        // Partial-match backout: a discontiguous match
+                        // is allowed only when the contiguous prefix
+                        // before the first skip is itself a match — a
+                        // tailored single or a contraction. `a`+ring
+                        // skips a cedilla because `[a]` is a match (block
+                        // 195); `dz`+acute backs out because `[d,z]` is
+                        // not a contraction (block 153).
+                        prefixValid = isContiguousMatch(scalars, start: start, end: i)
+                    }
+                    i += 1
+                }
+            }
+            if !failed && member == key.count {
+                return ContractionMatch(key: key, quads: quads, consumed: consumed,
+                                        reach: (consumed.max() ?? start) + 1)
+            }
+        }
+        return nil
+    }
+
+    /// Whether the contiguous text `scalars[start..<end]` is itself a
+    /// match: a single tailored code point, or a contraction in the
+    /// working table. Used to gate discontiguous matches (the
+    /// partial-match backout rule).
+    private func isContiguousMatch(_ scalars: [UInt32], start: Int, end: Int) -> Bool {
+        let key = Array(scalars[start..<end])
+        if key.count == 1 {
+            return singles[key[0]] != nil
+        }
+        return contractions[key[0]]?[key] != nil
     }
 
     /// Match a prefix (context-before) mapping at `i`: the longest

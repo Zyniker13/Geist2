@@ -68,14 +68,8 @@
 1136 before 2 before 3 first primary ignorable
 # [before 3] with [first secondary ignorable].
 1147 before 3 first secondary ignorable
-# Conjoining Jamo map to expansions.
-1209 plain rule-set gap
 # Discontiguous contractions across a prefix.
 1236 plain rule-set gap
-# Hangul syllable composition (continued).
-1293 plain rule-set gap
-# Hangul syllable composition (continued).
-1327 plain rule-set gap
 # [last primary ignorable] logical position.
 1359 last primary ignorable
 # [first primary ignorable] logical position.
@@ -88,8 +82,6 @@
 2165 plain rule-set gap
 # alternate=shifted with maxVariable.
 2206 alternate maxVariable
-# Rule builds on preceding state across prefixes (continued).
-2233 plain rule-set gap
 # [before 2] secondary-before placement.
 2257 before 2
 # [before 2] secondary-before placement.
@@ -119,15 +111,9 @@
 
 # Contractions block (line 67): partial-match backout for contraction
 # prefixes and discontiguous matching.
-164 contraction partial-match backout
-195 contraction partial-match backout
 211 contraction partial-match backout
 215 contraction partial-match backout
-227 contraction partial-match backout
-240 contraction partial-match backout
-245 contraction partial-match backout
 251 contraction partial-match backout
-256 contraction partial-match backout
 263 contraction partial-match backout
 # Chained rule `& a < b < c < d& ...`: a second chain after a
 # whitespace-free `&` separator.
