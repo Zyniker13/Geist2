@@ -1,0 +1,3 @@
+- 2026-12-10: M4 — CLDR root collation table (allkeys_CLDR.txt) + conformance harnesses; both CLDR files pass every line (210,186 lines each); check.sh green; CI green.
+- 2026-12-10: M5 — settings for the root collation: CollationSettings/Collator, ICU collationtest.txt parser, numeric ordering, U+FFFE primary and identical-level reserved weights, merged-sort-key field interleaving, backwards secondary (D46); every root-collation block passes (49 comparisons, 0 failures); section-numbered tests; check.sh green; CI green.
+- 2026-12-10: M6 (parser) — LDML tailoring rule parser: resets, =/<</</<<< /<<<< operators, starred lists, prefixes, expansions, quoting, escapes, comments; fixed the = operator infinite loop; check.sh green (32 tests).
