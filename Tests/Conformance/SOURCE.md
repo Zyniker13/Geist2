@@ -43,6 +43,15 @@ The CLDR conformance files carry the expected weights inline
 (`code points ; comment [| L1 L2 | L3 L4 | L5 L6 |]`); the harness checks
 the ordering of adjacent lines under the CLDR root collation.
 
+## CLDR locale collation tailorings (M7)
+
+From the CLDR repository (`unicode-org/cldr`, `main` branch), fetched
+2026-12-11 into `cldr-collation/`: all 135 `common/collation/*.xml`
+files (the LDML `<collations>` tailorings per locale and collation
+type — standard, phonebook, traditional, pinyin, stroke, zhuyin,
+unihan, search, eor, emoji, ...). These are the locale tailorings the
+M7 builder applies on top of the CLDR root collation. Unmodified.
+
 ## Normalization dependency
 
 `swift-unicode-normalization` is pinned at `exact: "0.1.1"`
