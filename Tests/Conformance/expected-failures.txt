@@ -125,10 +125,7 @@
 
 # Contractions block (line 67): partial-match backout for contraction
 # prefixes and discontiguous matching.
-145 contraction partial-match backout
 164 contraction partial-match backout
-186 contraction partial-match backout
-190 contraction partial-match backout
 195 contraction partial-match backout
 211 contraction partial-match backout
 215 contraction partial-match backout

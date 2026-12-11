@@ -343,11 +343,17 @@ struct RuleParser {
         case "U":
             pos += 1
             var hex = ""
-            for _ in 0..<6 {
-                guard let h = peek(), isHexDigit(h) else { throw TailoringError("bad \\U escape") }
+            // \U takes up to eight hex digits (the Java-style
+            // \UXXXXXXXX escape for supplementary code points); it stops
+            // at the first non-hex character. \u takes exactly four. ICU's
+            // collation test data uses the eight-digit form, while a
+            // shorter form (e.g. six digits) also denotes the same code
+            // point, so read greedily up to eight.
+            while hex.count < 8, let h = peek(), isHexDigit(h) {
                 hex.unicodeScalars.append(h)
                 pos += 1
             }
+            guard !hex.isEmpty else { throw TailoringError("bad \\U escape") }
             if let v = UInt32(hex, radix: 16), let scalar = Unicode.Scalar(v) {
                 result.append(scalar.value)
             }

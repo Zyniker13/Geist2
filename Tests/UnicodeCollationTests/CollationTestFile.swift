@@ -178,7 +178,9 @@ func unescape(_ s: String) -> (String, Bool) {
             }
         case "U":
             var hex = ""
-            for _ in 0..<6 { if let h = iterator.next(), h.isHexDigit { hex.append(h) } }
+            // \U takes eight hex digits (the Java-style \UXXXXXXXX
+            // escape); \u takes four.
+            for _ in 0..<8 { if let h = iterator.next(), h.isHexDigit { hex.append(h) } }
             if let v = UInt32(hex, radix: 16) {
                 if v >= 0xD800 && v <= 0xDFFF { hadSurrogate = true }
                 if let scalar = Unicode.Scalar(v) { result.unicodeScalars.append(scalar) }
