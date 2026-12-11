@@ -1,0 +1,631 @@
+/// M6: applying LDML collation tailoring rules (UTS #35 part 5,
+/// "Collation Tailorings").
+///
+/// A tailoring builds on top of a root collation: the rules add and
+/// modify mappings relative to the root's, and each rule builds on the
+/// state after all preceding rules. The builder keeps a working table of
+/// code point (or contraction) to collation elements, seeded from the
+/// root, and applies each rule chain in order.
+///
+/// The operator algorithm (UTS #35 part 5, "Orderings"):
+/// - find the last collation element whose strength is at least the
+///   operator's strength; all following elements are removed;
+/// - increment that element's weight at the operator's strength;
+/// - the new weight must be less than the next weight for the same
+///   combination of higher-level weights;
+/// - lower-level weights reset to the common values (secondary 0020,
+///   tertiary 0002).
+///
+/// The relation string inherits the modified elements, so a chain's
+/// relations build on the previous relation's result.
+///
+/// Canonical closure: keys are stored NFD-normalized and matched
+/// against NFD-normalized input, so canonically equivalent strings map
+/// to the same elements (UTS #10 section 7.1).
+
+import UnicodeNormalization
+
+/// true when `a` sorts before `b` lexicographically by code point.
+func lessKeys(_ a: [UInt32], _ b: [UInt32]) -> Bool {
+    let count = min(a.count, b.count)
+    var i = 0
+    while i < count {
+        if a[i] != b[i] { return a[i] < b[i] }
+        i += 1
+    }
+    return a.count < b.count
+}
+
+/// One weight quadruple: the four collation levels.
+struct WeightQuad: Sendable {
+    var primary: UInt16
+    var secondary: UInt16
+    var tertiary: UInt16
+    var quaternary: UInt16
+
+    init(_ primary: UInt16, _ secondary: UInt16, _ tertiary: UInt16,
+         _ quaternary: UInt16 = 0) {
+        self.primary = primary
+        self.secondary = secondary
+        self.tertiary = tertiary
+        self.quaternary = quaternary
+    }
+
+    /// The highest level with a nonzero weight (1...4), or 0 for an
+    /// ignorable element.
+    var strength: Int {
+        if quaternary != 0 { return 4 }
+        if tertiary != 0 { return 3 }
+        if secondary != 0 { return 2 }
+        if primary != 0 { return 1 }
+        return 0
+    }
+
+    /// The weight at `level` (1...4).
+    func weight(atLevel level: Int) -> UInt16 {
+        switch level {
+        case 1: return primary
+        case 2: return secondary
+        case 3: return tertiary
+        case 4: return quaternary
+        default: return 0
+        }
+    }
+
+    /// Set the weight at `level` (1...4).
+    mutating func setWeight(_ value: UInt16, atLevel level: Int) {
+        switch level {
+        case 1: primary = value
+        case 2: secondary = value
+        case 3: tertiary = value
+        case 4: quaternary = value
+        default: break
+        }
+    }
+}
+
+/// A key's position in the order: its weight quadruple and the key it
+/// belongs to.
+struct KeyedQuad: Sendable {
+    let key: [UInt32]
+    let quad: WeightQuad
+}
+
+/// A tailoring: a working weight table built by applying a rule set on
+/// top of a root collation source.
+public struct TailoredCollator: Sendable {
+    /// Single-code-point mappings (NFD-normalized keys).
+    private var singles: [UInt32: [WeightQuad]]
+    /// Contraction mappings, grouped by first code point.
+    private var contractions: [UInt32: [[UInt32]: [WeightQuad]]]
+    /// Prefix (context-before) mappings: relation key -> (prefix, quads).
+    private var prefixes: [[UInt32]: (prefix: [UInt32], quads: [WeightQuad])]
+    /// Each tailored key's identity source: the key whose code points
+    /// represent it at the identical level. A key mapped with `=` to
+    /// another key's elements collates identically to it, so its
+    /// identical-level code points are the source's (UTS #35 part 5,
+    /// "Tailored Strings").
+    private var identitySources: [[UInt32]: [UInt32]] = [:]
+
+    /// Sorted level-1 keys for the clamp (built lazily on first use).
+    private var level1Index: [KeyedQuad]?
+    /// Sorted level-2 keys for the clamp.
+    private var level2Index: [KeyedQuad]?
+    /// Sorted level-3 keys for the clamp.
+    private var level3Index: [KeyedQuad]?
+
+    /// The root source the tailoring builds on.
+    public let source: CollationSource
+
+    /// Build a tailoring by applying `rules` on the root collation
+    /// `source`.
+    public init(rules: TailoringRuleSet, source: CollationSource = .ducet) {
+        self.source = source
+        // Seed the working table from the root collation.
+        var singles: [UInt32: [WeightQuad]] = [:]
+        var contractions: [UInt32: [[UInt32]: [WeightQuad]]] = [:]
+        switch DUCETLookup.table(source) {
+        case .parsed(let entries, _):
+            for entry in entries {
+                let quads = entry.weights.map {
+                    WeightQuad($0.primary, $0.secondary, $0.tertiary)
+                }
+                let key = Self.nfd(entry.scalars)
+                if key.count == 1 {
+                    singles[key[0]] = quads
+                } else {
+                    contractions[key[0], default: [:]][key] = quads
+                }
+            }
+        case .unparse:
+            break
+        }
+        self.singles = singles
+        self.contractions = contractions
+        self.prefixes = [:]
+        // Apply the rules in order.
+        for chain in rules.chains {
+            apply(chain)
+        }
+    }
+
+    /// NFD-normalize a code point sequence (canonical closure).
+    private static func nfd(_ scalars: [UInt32]) -> [UInt32] {
+        var string = String()
+        for scalar in scalars {
+            if let s = Unicode.Scalar(scalar) { string.unicodeScalars.append(s) }
+        }
+        let nfd = UnicodeNormalization.normalize(string, to: .nfd)
+        return nfd.unicodeScalars.map { $0.value }
+    }
+
+    /// NFD-normalize this instance's code point sequence.
+    private func nfd(_ scalars: [UInt32]) -> [UInt32] {
+        Self.nfd(scalars)
+    }
+
+    /// Apply one rule chain to the working table.
+    private mutating func apply(_ chain: TailoringChain) {
+        // The reset position maps to the current collation elements.
+        var current = resetElements(chain)
+        var lastAssigned: [WeightQuad]?
+        for relation in chain.relations {
+            if relation.starred {
+                // The starred form applies the operator to each code
+                // point of the list individually, each after the
+                // previous: `& p <<<* PｐＰ` is `& p <<< P <<< ｐ <<< Ｐ`
+                // (UTS #35 part 5, "Abbreviating Ordering
+                // Specifications"). Each code point increments the
+                // running elements, so the list orders consecutively.
+                var running = current
+                for (start, end) in relation.ranges {
+                    var cp = start
+                    while cp <= end {
+                        running = applyOperator(relation.relationOperator, to: running)
+                        assign([cp], to: running, prefix: relation.prefix)
+                        cp += 1
+                    }
+                }
+                current = running
+                lastAssigned = running
+            } else {
+                let modified = applyOperator(relation.relationOperator, to: current)
+                // An `=` relation maps the relation string to the reset
+                // key's elements exactly, so the relation string also
+                // collates identically to the reset key (UTS #35 part 5,
+                // "Tailored Strings"): record the reset key as the
+                // relation string's identity source.
+                let identity = relation.relationOperator == .equal ? chain.reset : nil
+                assign(relation.relation, to: modified, prefix: relation.prefix,
+                       expansion: relation.expansion, identitySource: identity)
+                // The next relation builds on this relation's elements.
+                current = modified
+                lastAssigned = modified
+            }
+        }
+        // Remember this chain's reset key and final elements so a
+        // following `[before N]` chain resetting the same string builds
+        // on it (UTS #35 part 5: each relation uses and modifies the
+        // elements of the immediately preceding reset position or
+        // relation), instead of re-deriving from the stale table.
+        if let quad = lastAssigned, !chain.reset.isEmpty {
+            lastRelation = (key: chain.reset, elements: quad)
+        }
+    }
+
+    /// The most recent relation's assigned key and elements, for a
+    /// following `[before N]` reset on the same key.
+    private var lastRelation: (key: [UInt32], elements: [WeightQuad])?
+
+    /// The reset position's collation elements, honouring `[before N]`
+    /// and the logical-position commands.
+    private func resetElements(_ chain: TailoringChain) -> [WeightQuad] {
+        // A `[before N]` command places the reset at a position before
+        // the reset string's own weight at level N, so the following
+        // relation (at the same strength) lands just below it.
+        var beforeLevel: Int?
+        for command in chain.commands {
+            if command.hasPrefix("before ") {
+                let rest = command.dropFirst("before ".count)
+                if let n = Int(rest.trimmingCharacters(in: .whitespaces)), (1...3).contains(n) {
+                    beforeLevel = n
+                }
+            }
+        }
+        let elements = lookup(chain.reset)
+        guard let level = beforeLevel else { return elements }
+        guard !elements.isEmpty else { return elements }
+        // When the previous chain assigned the same reset key, build on
+        // its result directly (UTS #35 part 5: each relation uses and
+        // modifies the elements of the immediately preceding reset
+        // position or relation). The following relation then increments
+        // just above it, still before the reset string, so consecutive
+        // `[before N]` rules stack instead of colliding.
+        if let last = lastRelation, last.key == chain.reset {
+            return last.elements
+        }
+        // Place the reset before the reset string at the PRIMARY level:
+        // the relation lands below the reset string's primary weight,
+        // and the `[before N]` strength decides which level the
+        // following relation distinguishes at. Decrement the primary
+        // weight to an available slot below the reset string's, so a
+        // following `<`/`<<`/`<<<` relation lands between the reset and
+        // the reset string rather than on it. (The reset string's common
+        // secondary 0020 is the minimum, so decrementing the secondary
+        // would have no slot below it.)
+        var index = elements.count - 1
+        while index >= 0 && elements[index].strength < 1 { index -= 1 }
+        guard index >= 0 else { return elements }
+        var quad = elements[index]
+        let w = quad.primary
+        guard w > 0 else { return elements }
+        // Find the largest primary weight below `w` that is not already
+        // used by some element.
+        var target = w - 1
+        while target > 0 && isPrimaryTaken(target) {
+            target -= 1
+        }
+        if target == 0 {
+            // No slot below: keep the reset at the reset string's own
+            // weight; the relation will then land above it.
+            return elements
+        }
+        quad.primary = target
+        var result = Array(elements[0...index])
+        result[result.count - 1] = quad
+        return result
+    }
+
+    /// true when `primary` is already used as a primary weight by some
+    /// element in the working table.
+    private func isPrimaryTaken(_ primary: UInt16) -> Bool {
+        for q in singles.values {
+            for e in q where e.primary == primary { return true }
+        }
+        for group in contractions.values {
+            for quads in group.values {
+                for e in quads where e.primary == primary { return true }
+            }
+        }
+        return false
+    }
+
+    /// true when `weight` at `level` is already used by some element with
+    /// the same combination of higher-level weights as `quad`.
+    private func isWeightTaken(_ weight: UInt16, level: Int, quad: WeightQuad) -> Bool {
+        for q in singles.values {
+            for e in q where e.weight(atLevel: level) == weight {
+                if sameHigherCombination(e, of: quad, level: level) { return true }
+            }
+        }
+        for group in contractions.values {
+            for quads in group.values {
+                for e in quads where e.weight(atLevel: level) == weight {
+                    if sameHigherCombination(e, of: quad, level: level) { return true }
+                }
+            }
+        }
+        return false
+    }
+
+    /// Apply one relation operator to the current elements.
+    private mutating func applyOperator(_ op: RelationOperator, to elements: [WeightQuad]) -> [WeightQuad] {
+        switch op {
+        case .equal:
+            return elements
+        case .primaryAfter:
+            return increment(elements, level: 1)
+        case .secondaryAfter:
+            return increment(elements, level: 2)
+        case .tertiaryAfter:
+            return increment(elements, level: 3)
+        case .quaternaryAfter:
+            return increment(elements, level: 4)
+        }
+    }
+
+    /// The increment step of the operator algorithm (UTS #35 part 5,
+    /// "Orderings").
+    private mutating func increment(_ elements: [WeightQuad], level: Int) -> [WeightQuad] {
+        // Find the last element whose strength is at least `level`. When
+        // there is none (the reset is ignorable or empty), the spec says
+        // to reset to a single completely-ignorable CE and then
+        // increment it, so the relation string lands just above the
+        // ignorable at the operator's level.
+        var index = elements.count - 1
+        while index >= 0 && elements[index].strength < level { index -= 1 }
+        var quad: WeightQuad
+        var result: [WeightQuad]
+        if index >= 0 {
+            quad = elements[index]
+            result = Array(elements[0...index])
+        } else {
+            quad = WeightQuad(0, 0, 0)
+            result = [quad]
+        }
+        let w = quad.weight(atLevel: level)
+        quad.setWeight(w &+ 1, atLevel: level)
+        // Reset the lower-level weights to the common values (UTS #35
+        // part 5): the common secondary is 0020 and the common tertiary
+        // is 0002.
+        if level == 1 { quad.secondary = 0x0020; quad.tertiary = 0x0002 }
+        if level == 2 { quad.tertiary = 0x0002 }
+        if level >= 3 { quad.quaternary = 0 }
+        // The new weight must be less than the next weight for the same
+        // combination of higher-level weights; clamp to the next
+        // available slot.
+        clamp(&quad, level: level)
+        // All following elements are removed.
+        result[result.count - 1] = quad
+        return result
+    }
+
+    /// Clamp the incremented weight so it stays below the next weight at
+    /// its level for the same higher-level combination. When no gap
+    /// exists, place it above the highest weight at its level.
+    private mutating func clamp(_ quad: inout WeightQuad, level: Int) {
+        let weight = quad.weight(atLevel: level)
+        if let next = nextWeightAbove(quad, level: level), weight >= next {
+            if next > weight {
+                quad.setWeight(next - 1, atLevel: level)
+            } else {
+                quad.setWeight(maxWeightAtLevel(level) &+ 1, atLevel: level)
+            }
+        }
+    }
+
+    /// Ensure the level indexes are built.
+    private mutating func buildIndexesIfNeeded() {
+        if level1Index == nil { level1Index = buildLevelIndex(1) }
+        if level2Index == nil { level2Index = buildLevelIndex(2) }
+        if level3Index == nil { level3Index = buildLevelIndex(3) }
+    }
+
+    /// Build a sorted index of (key, weight) at `level` across the whole
+    /// working table. Built once, on first clamp.
+    private func buildLevelIndex(_ level: Int) -> [KeyedQuad] {
+        var items: [KeyedQuad] = []
+        items.reserveCapacity(singles.count)
+        for (key, quads) in singles {
+            for q in quads where q.weight(atLevel: level) != 0 {
+                items.append(KeyedQuad(key: [key], quad: q))
+            }
+        }
+        for group in contractions.values {
+            for (key, quads) in group {
+                for q in quads where q.weight(atLevel: level) != 0 {
+                    items.append(KeyedQuad(key: key, quad: q))
+                }
+            }
+        }
+        items.sort { a, b in
+            let wa = a.quad.weight(atLevel: level)
+            let wb = b.quad.weight(atLevel: level)
+            if wa != wb { return wa < wb }
+            return lessKeys(a.key, b.key)
+        }
+        return items
+    }
+
+    /// The largest weight at `level` across the working table.
+    private mutating func maxWeightAtLevel(_ level: Int) -> UInt16 {
+        buildIndexesIfNeeded()
+        var best: UInt16 = 0
+        let index: [KeyedQuad]
+        switch level {
+        case 1: index = level1Index!
+        case 2: index = level2Index!
+        case 3: index = level3Index!
+        default:
+            // Level 4 is rare; scan the table directly.
+            for q in singles.values { for e in q { if e.quaternary > best { best = e.quaternary } } }
+            for group in contractions.values {
+                for q in group.values { for e in q { if e.quaternary > best { best = e.quaternary } } }
+            }
+            return best
+        }
+        if let last = index.last { best = last.quad.weight(atLevel: level) }
+        return best
+    }
+
+    /// The smallest weight at `level`, across all current elements, that
+    /// is greater than `quad`'s weight at `level` among elements with
+    /// the same combination of higher-level weights, or nil.
+    private mutating func nextWeightAbove(_ quad: WeightQuad, level: Int) -> UInt16? {
+        buildIndexesIfNeeded()
+        let mine = quad.weight(atLevel: level)
+        let index: [KeyedQuad]
+        switch level {
+        case 1: index = level1Index!
+        case 2: index = level2Index!
+        case 3: index = level3Index!
+        default: return nil
+        }
+        // Walk the sorted index for weights greater than `mine` that
+        // share the higher-level combination.
+        var best: UInt16?
+        for item in index {
+            let w = item.quad.weight(atLevel: level)
+            if w <= mine { continue }
+            if best != nil { break } // sorted: the first is the smallest
+            if sameHigherCombination(item.quad, of: quad, level: level) {
+                best = w
+            }
+        }
+        return best
+    }
+
+    /// true when `other` has the same combination of higher-level
+    /// weights as `quad` at `level` (every level below `level` matches).
+    private func sameHigherCombination(_ other: WeightQuad, of quad: WeightQuad, level: Int) -> Bool {
+        for l in 1..<level {
+            if other.weight(atLevel: l) != quad.weight(atLevel: l) { return false }
+        }
+        return true
+    }
+
+    /// Look up the collation elements for a code point sequence (NFD),
+    /// using the working table.
+    func lookup(_ scalars: [UInt32]) -> [WeightQuad] {
+        let key = nfd(scalars)
+        // Longest contraction match first.
+        for length in stride(from: min(3, key.count), through: 2, by: -1) {
+            guard key.count >= length else { continue }
+            let prefixKey = Array(key.prefix(length))
+            if let group = contractions[key[0]], let quads = group[prefixKey] {
+                return quads
+            }
+        }
+        if key.count == 1, let quads = singles[key[0]] {
+            return quads
+        }
+        // A multi-code-point reset string that is not a contraction is
+        // the concatenation of its code points' elements (UTS #10
+        // section 7.2): look each code point up individually.
+        if key.count > 1 {
+            var result: [WeightQuad] = []
+            var i = 0
+            while i < key.count {
+                if let group = contractions[key[i]] {
+                    // Try a contraction starting here.
+                    var matched = false
+                    for length in stride(from: min(3, key.count - i), through: 2, by: -1) {
+                        let sub = Array(key[i..<(i + length)])
+                        if let quads = group[sub] {
+                            result.append(contentsOf: quads)
+                            i += length
+                            matched = true
+                            break
+                        }
+                    }
+                    if matched { continue }
+                }
+                if let quads = singles[key[i]] {
+                    result.append(contentsOf: quads)
+                } else if let range = DUCETLookup.implicitRange(for: key[i]) {
+                    // Implicit-weight code point: the AAAA/BBBB pair.
+                    let aaaa: UInt16
+                    let bbbb: UInt16
+                    switch range.kind {
+                    case 1:
+                        aaaa = 0xFB40 + UInt16(key[i] >> 15)
+                        bbbb = UInt16((key[i] & 0x7FFF) | 0x8000)
+                    case 2:
+                        aaaa = 0xFB80 + UInt16(key[i] >> 15)
+                        bbbb = UInt16((key[i] & 0x7FFF) | 0x8000)
+                    default:
+                        aaaa = range.weight
+                        bbbb = UInt16((key[i] - range.base) | 0x8000)
+                    }
+                    result.append(WeightQuad(aaaa, 0x0020, 0x0002))
+                    result.append(WeightQuad(bbbb, 0, 0))
+                }
+                i += 1
+            }
+            return result
+        }
+        return []
+    }
+
+    /// Assign collation elements to a code point sequence.
+    private mutating func assign(_ scalars: [UInt32], to quads: [WeightQuad],
+                                 prefix: [UInt32] = [], expansion: [UInt32] = [],
+                                 identitySource: [UInt32]? = nil) {
+        let key = nfd(scalars)
+        guard !key.isEmpty else { return }
+        // An expansion appends the extension's own (unmodified) elements.
+        var finalQuads = quads
+        if !expansion.isEmpty {
+            let extKey = nfd(expansion)
+            let extQuads = lookup(extKey)
+            finalQuads.append(contentsOf: extQuads)
+        }
+        if !prefix.isEmpty {
+            prefixes[key] = (prefix: nfd(prefix), quads: finalQuads)
+            return
+        }
+        // Record the identity source for the identical level (UTS #35
+        // part 5, "Tailored Strings"): a key mapped with `=` to another
+        // key's elements collates identically to it.
+        if let identitySource = identitySource {
+            let source = nfd(identitySource)
+            if source != key {
+                identitySources[key] = source
+            }
+        }
+        if key.count == 1 {
+            singles[key[0]] = finalQuads
+        } else {
+            contractions[key[0], default: [:]][key] = finalQuads
+        }
+    }
+
+    /// The collation elements of a string under this tailoring, for the
+    /// sort-key builder. The input is normalized to NFD first (UTS #10
+    /// section 7.1), then matched against the working table with the
+    /// longest-match rule; code points with no entry fall back to the
+    /// root collation's implicit weights.
+    public func collationElements(_ string: String) -> [CollationElement] {
+        let nfd = UnicodeNormalization.normalize(string, to: .nfd)
+        let scalars = nfd.unicodeScalars.map { UInt32($0.value) }
+        var elements: [CollationElement] = []
+        var i = 0
+        while i < scalars.count {
+            var matched = false
+            // Longest contraction match first.
+            for length in stride(from: min(3, scalars.count - i), through: 2, by: -1) {
+                let key = Array(scalars[i..<(i + length)])
+                if let group = contractions[scalars[i]], let quads = group[key] {
+                    // A tailored key collates identically to its identity
+                    // source (UTS #35 part 5, "Tailored Strings").
+                    let identity = identitySources[key] ?? key
+                    for q in quads {
+                        elements.append(CollationElement(primary: q.primary,
+                                                         secondary: q.secondary,
+                                                         tertiary: q.tertiary,
+                                                         isVariable: false,
+                                                         scalars: identity))
+                    }
+                    i += length
+                    matched = true
+                    break
+                }
+            }
+            if matched { continue }
+            if let quads = singles[scalars[i]] {
+                // A tailored key collates identically to its identity
+                // source (UTS #35 part 5, "Tailored Strings"): emit the
+                // source's code points so the identical level matches.
+                let identity = identitySources[Array(scalars[i..<(i + 1)])] ?? [scalars[i]]
+                for q in quads {
+                    elements.append(CollationElement(primary: q.primary,
+                                                     secondary: q.secondary,
+                                                     tertiary: q.tertiary,
+                                                     isVariable: false,
+                                                     scalars: identity))
+                }
+                i += 1
+                continue
+            }
+            // No tailored entry: fall back to the root collation.
+            let root = UnicodeCollation.collationElements(String(Unicode.Scalar(scalars[i])!), source: source)
+            elements.append(contentsOf: root)
+            i += 1
+        }
+        return elements
+    }
+
+    /// The sort key of a string under this tailoring.
+    public func sortKey(_ string: String, strength: Strength = .tertiary) -> [UInt8] {
+        buildSortKey(from: collationElements(string), string: string,
+                     strength: strength, variable: .nonIgnorable)
+    }
+
+    /// Compare two strings under this tailoring.
+    public func compare(_ a: String, _ b: String, strength: Strength = .tertiary) -> ComparisonResult {
+        let ka = sortKey(a, strength: strength)
+        let kb = sortKey(b, strength: strength)
+        if ka == kb { return .orderedSame }
+        return lexSortKey(ka, lessThan: kb) ? .orderedAscending : .orderedDescending
+    }
+}

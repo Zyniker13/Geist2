@@ -24,6 +24,10 @@ struct CollationTest {
         /// (tailoring) or `@ locale`; those need M6/M7 and are skipped
         /// by the M5 harness.
         var usesTailoringOrLocale: Bool
+        /// The `@ rules` block's rule text (the lines between the
+        /// `@ rules` header and the next `@`/`* compare`), or nil when
+        /// the block is not a rules block. M6 parses and applies it.
+        var rulesText: String?
     }
 
     let sections: [Section]
@@ -37,13 +41,15 @@ struct CollationTest {
         var sectionLine = 0
         var inCompare = false
         var usesTailoringOrLocale = false
+        var rulesText: String?
 
         func flush() {
             if inCompare {
                 sections.append(Section(attributes: attributes,
                                         lines: current.map { (relation: $0.0, level: $0.1, text: $0.2, hadSurrogate: $0.3) },
                                         lineNumber: sectionLine,
-                                        usesTailoringOrLocale: usesTailoringOrLocale))
+                                        usesTailoringOrLocale: usesTailoringOrLocale,
+                                        rulesText: rulesText))
                 current = []
                 inCompare = false
             }
@@ -61,7 +67,9 @@ struct CollationTest {
             if trimmed.hasPrefix("@ ") {
                 flush()
                 attributes = [:]
-                usesTailoringOrLocale = trimmed.hasPrefix("@ rules") || trimmed.hasPrefix("@ locale")
+                let isRules = trimmed.hasPrefix("@ rules")
+                usesTailoringOrLocale = isRules || trimmed.hasPrefix("@ locale")
+                rulesText = isRules ? "" : nil
                 continue
             }
             if trimmed.hasPrefix("% ") {
@@ -89,6 +97,16 @@ struct CollationTest {
                 flush()
                 inCompare = true
                 sectionLine = number + 1
+                // The rules block's text is complete, but the section is
+                // not created until this compare section ends (at the
+                // next header), so keep rulesText for the flush. The
+                // accumulation guard below stops adding to it once
+                // inCompare is true.
+                continue
+            }
+            // Accumulate the rules block's text until the next header.
+            if rulesText != nil && !inCompare {
+                rulesText! += line + "\n"
                 continue
             }
             if inCompare {

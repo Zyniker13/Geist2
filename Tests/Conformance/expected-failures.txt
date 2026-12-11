@@ -6,8 +6,145 @@
 # root collation and the M5 settings; tailoring and locale blocks are
 # skipped until M6/M7.
 #
-# Currently empty: the harness skips the blocks whose settings are not
-# implemented yet (U+FFFE merged-sort-key separator at the identical
-# level, backwards secondary, case level, case first, numeric-done,
-# reordering, and the CLDR variable set for shifted), and every block it
-# runs passes.
+# The M5 settings harness (s5_settingsBlocksOnRootCollation) passes
+# every root-collation block it runs; this list is empty for it.
+#
+# The M6 tailoring harness (s35_rulesBlocks) runs the collationtest.txt
+# `@ rules` blocks. The blocks below fail because the rule builder does
+# not implement the feature their rules use yet. Each reason names the
+# unimplemented feature. The list only shrinks as the builder grows.
+
+# --- M6 tailoring rule builder: unimplemented features ---
+
+# strength= (quaternary) comparison strength is not applied by the builder.
+426 strength=
+# [before 2] secondary-before placement.
+452 before 2
+# [before 3] tertiary-before placement.
+472 before 3
+# [before 2] with [first/last primary ignorable] logical positions.
+516 before 2 first primary ignorable last primary ignorable
+# [before 3] with [first/last secondary ignorable] logical positions.
+543 before 3 first secondary ignorable last secondary ignorable
+# [before 2] and [before 3] together.
+568 before 2 before 3
+# [before 2] and [before 3] together.
+584 before 2 before 3
+# [before 2] and [before 3] together.
+603 before 2 before 3
+# caseFirst (case-first reordering) needs the CLDR case weights (M7).
+623 caseFirst
+# caseFirst (case-first reordering) needs the CLDR case weights (M7).
+645 caseFirst
+# caseFirst and caseLevel need the CLDR case weights (M7).
+656 caseFirst caseLevel
+# [last primary] logical position.
+685 last primary
+# alternate=shifted with [last primary].
+705 alternate last primary
+# [before 1] primary-before placement.
+723 before 1
+# Rule builds on preceding state across a reset with a prefix (ICU 10105).
+738 plain rule-set gap
+# Prefix mappings (context before) are stored but not applied in lookup.
+824 plain rule-set gap
+# [last primary ignorable] logical position.
+832 last primary ignorable
+# Prefix + contraction together (ICU 10101).
+867 plain rule-set gap
+# Reset position with prefix (pre-context) (ICU 10102).
+876 plain rule-set gap
+# Prefix + contraction together (1) (ICU 10071).
+887 plain rule-set gap
+# Prefix + contraction together (2) (ICU 10071).
+911 plain rule-set gap
+# Prefix + contraction together (3) (ICU 10071).
+930 plain rule-set gap
+# Prefix match takes precedence over a contraction (CLDR 5962).
+945 plain rule-set gap
+# [before 1] [before 2] [before 3] together.
+971 before 1 before 2 before 3
+# [suppressContractions] turns off contractions.
+993 suppressContractions
+# Hangul/LV syllables and Jamo contractions.
+1009 plain rule-set gap
+# [before 1] with [first regular]/[last variable] and maxVariable.
+1033 before 1 first regular last variable maxVariable
+# [last primary ignorable] logical position.
+1043 last primary ignorable
+# [last secondary ignorable] logical position.
+1053 last secondary ignorable
+# [before 1] [before 2] [before 3] with [first primary]/[first variable].
+1067 before 1 before 2 before 3 first primary first variable
+# [before 1] [before 2] [before 3] with [first primary]/[first regular]/[last variable].
+1090 before 1 before 2 before 3 first primary first regular last variable
+# alternate=shifted with [before 1] [before 2] [before 3] and logical positions.
+1105 alternate before 1 before 2 before 3 first primary first regular last variable
+# [before 1] [before 2] [before 3] with [first trailing].
+1122 before 1 before 2 before 3 first trailing
+# [before 2] [before 3] with [first primary ignorable].
+1136 before 2 before 3 first primary ignorable
+# [before 3] with [first secondary ignorable].
+1147 before 3 first secondary ignorable
+# Canonical closure on tailored keys (identity source).
+1156 plain rule-set gap
+# Canonical closure on prefix rules (ICU 9444).
+1185 plain rule-set gap
+# Conjoining Jamo map to expansions.
+1209 plain rule-set gap
+# Canonical tail closure (ICU 5913).
+1220 plain rule-set gap
+# Discontiguous contractions across a prefix.
+1236 plain rule-set gap
+# Hangul syllable composition from Jamo.
+1257 plain rule-set gap
+# Hangul syllable composition (continued).
+1293 plain rule-set gap
+# Hangul syllable composition (continued).
+1327 plain rule-set gap
+# [last primary ignorable] logical position.
+1359 last primary ignorable
+# [first primary ignorable] logical position.
+1398 first primary ignorable
+# Hangul syllables in prefix and interior of a contraction.
+1412 plain rule-set gap
+# [first primary ignorable] and [first tertiary ignorable].
+1621 first primary ignorable first tertiary ignorable
+# reorder (script/group reordering).
+2084 plain rule-set gap
+# Prefix fallback to shorter prefixes.
+2100 plain rule-set gap
+# Rule builds on preceding state across prefixes.
+2127 plain rule-set gap
+# Rule builds on preceding state across prefixes (continued).
+2165 plain rule-set gap
+# Rule builds on preceding state across prefixes (continued).
+2180 plain rule-set gap
+# Rule builds on preceding state across prefixes (continued).
+2193 plain rule-set gap
+# alternate=shifted with maxVariable.
+2206 alternate maxVariable
+# Rule builds on preceding state across prefixes (continued).
+2233 plain rule-set gap
+# [before 2] secondary-before placement.
+2257 before 2
+# [before 2] secondary-before placement.
+2265 before 2
+# [before 2] secondary-before placement.
+2273 before 2
+# [before 2] secondary-before placement.
+2281 before 2
+# [before 2] secondary-before placement.
+2369 before 2
+# [import] imports rules from another collation.
+2442 import
+# [import] imports rules from another collation.
+2452 import
+# [import] imports rules from another collation.
+2463 import
+# Tailor tertiary-after a common tertiary where there is a lower one.
+2501 plain rule-set gap
+# Tailor tertiary-after a common tertiary (continued).
+2513 plain rule-set gap
+# [before 3] tertiary-before placement.
+2525 before 3
