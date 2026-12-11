@@ -330,17 +330,21 @@ public struct TailoredCollator: Sendable {
             }
         }
         let elements = lookup(chain.reset)
-        guard let level = beforeLevel else { return elements }
         guard !elements.isEmpty else { return elements }
         // When the previous chain assigned the same reset key, build on
         // its result directly (UTS #35 part 5: each relation uses and
         // modifies the elements of the immediately preceding reset
-        // position or relation). The following relation then increments
-        // just above it, still before the reset string, so consecutive
-        // `[before N]` rules stack instead of colliding.
+        // position or relation), instead of re-deriving from the root
+        // table. This applies to EVERY chain that resets the same string,
+        // with or without a `[before N]` command: a second `& a < m`
+        // after `& a < b < c < d` builds on `d`'s position, so `m` lands
+        // after `d` rather than colliding with it on `a`'s root weight
+        // (the chained-rule blocks 1917, 1948). Consecutive `[before N]`
+        // rules then stack instead of colliding.
         if let last = lastRelation, last.key == chain.reset {
             return last.elements
         }
+        guard let level = beforeLevel else { return elements }
         // Place the reset before the reset string at the PRIMARY level:
         // the relation lands below the reset string's primary weight,
         // and the `[before N]` strength decides which level the
