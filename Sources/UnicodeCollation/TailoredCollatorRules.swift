@@ -357,11 +357,20 @@ extension TailoredCollator {
         }
         // A multi-code-point reset string that is not a contraction is
         // the concatenation of its code points' elements (UTS #10
-        // section 7.2): look each code point up individually.
+        // section 7.2): look each code point up individually. A prefix
+        // (context-before) mapping applies WITHIN the reset string too
+        // (UTS #35 part 5, "Context-Sensitive Mappings"): block 876
+        // `&a=p|x &px=y` resolves the reset `px` with the `p|x`→a rule,
+        // so `px` is p + a, not p + x.
         if key.count > 1 {
             var result: [WeightQuad] = []
             var i = 0
             while i < key.count {
+                if let (quads, length) = matchPrefix(key, at: i) {
+                    result.append(contentsOf: quads)
+                    i += length
+                    continue
+                }
                 if let group = contractions[key[i]] {
                     // Try a contraction starting here.
                     var matched = false

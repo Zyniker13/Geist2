@@ -193,3 +193,16 @@ import Testing
     #expect(col.compare("m", "c", strength: .primary) == .orderedAscending)
     #expect(col.compare("c", "d", strength: .primary) == .orderedAscending)
 }
+
+@Test func s35_resetPositionAppliesPrefixWithinResetString() {
+    // A prefix (context-before) mapping applies WITHIN a multi-code-point
+    // reset string (UTS #35 part 5, "Context-Sensitive Mappings"): block
+    // 876 `&a=p|x &px=y` resolves the reset `px` with the `p|x`→a rule,
+    // so `px` is p + a, and the reset-position rule tailors that to y's
+    // elements — px collates as y (pa = px = y).
+    let set = try! parseTailoringRules("&a=p|x &px=y")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("pa", "px", strength: .tertiary) == .orderedSame)
+    #expect(col.compare("px", "y", strength: .tertiary) == .orderedSame)
+    #expect(col.compare("pa", "y", strength: .tertiary) == .orderedSame)
+}

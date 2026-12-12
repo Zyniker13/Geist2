@@ -44,8 +44,6 @@
 723 before 1
 # Rule builds on preceding state across a reset with a prefix (ICU 10105).
 738 plain rule-set gap
-# Reset position with prefix (pre-context) (ICU 10102).
-876 plain rule-set gap
 # [before 1] [before 2] [before 3] together.
 971 before 1 before 2 before 3
 # Hangul/LV syllables and Jamo contractions.

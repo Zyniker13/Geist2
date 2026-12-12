@@ -244,7 +244,7 @@ extension TailoredCollator {
     /// key's length, or nil when no prefix rule applies. UTS #35 part 5,
     /// "Context-Sensitive Mappings": the prefix matches only already-
     /// consumed text, and longest match wins.
-    fileprivate func matchPrefix(_ scalars: [UInt32], at i: Int) -> ([WeightQuad], Int)? {
+    func matchPrefix(_ scalars: [UInt32], at i: Int) -> ([WeightQuad], Int)? {
         var best: ([WeightQuad], Int)?
         var bestKeyLength = 0
         for (key, entry) in prefixes {
