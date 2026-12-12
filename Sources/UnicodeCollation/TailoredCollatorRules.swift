@@ -132,34 +132,51 @@ extension TailoredCollator {
         // with or without a `[before N]` command: a second `& a < m`
         // after `& a < b < c < d` builds on `d`'s position, so `m` lands
         // after `d` rather than colliding with it on `a`'s root weight
-        // (the chained-rule blocks 1917, 1948). Consecutive `[before N]`
-        // rules then stack instead of colliding.
+        // (the chained-rule blocks 1917, 1948).
         if let last = lastRelation, last.key == chain.reset {
+            // The stacked result is returned as-is: re-placing it below
+            // the reset string would move the second relation above the
+            // first (blocks 442/462/482/492). The `[before N]` placement
+            // below applies only to the first chain on a reset key.
             return last.elements
         }
         guard let level = beforeLevel else { return elements }
-        // Place the reset before the reset string at the PRIMARY level:
-        // the relation lands below the reset string's primary weight,
-        // and the `[before N]` strength decides which level the
-        // following relation distinguishes at. Decrement the primary
-        // weight to an available slot below the reset string's, so a
-        // following `<`/`<<`/`<<<` relation lands between the reset and
-        // the reset string rather than on it. (The reset string's common
-        // secondary 0020 is the minimum, so decrementing the secondary
-        // would have no slot below it.)
+        return placeBefore(elements, level: level)
+    }
+
+    /// Place a reset's elements before the reset string at level N (UTS
+    /// #35 part 5, "Tailoring Before a Root Position"): the reset's weight
+    /// at level N moves to a free slot below the reset string's, so a
+    /// following `<`/`<<`/`<<<` relation at that strength lands between
+    /// the reset and the reset string rather than on it. `[before 1]` and
+    /// `[before 3]` move the primary (the common case the root positions
+    /// rely on). `[before 2]` moves the secondary AND the primary below
+    /// the reset string's: the reset string's common secondary is the
+    /// minimum, so the secondary alone has no slot under it, and the
+    /// primary must stay below the reset string's so the relation (which
+    /// increments the secondary) does not lift the reset above the reset
+    /// string at the primary level (block 462).
+    func placeBefore(_ elements: [WeightQuad], level: Int) -> [WeightQuad] {
         var index = elements.count - 1
         while index >= 0 && elements[index].strength < 1 { index -= 1 }
         guard index >= 0 else { return elements }
         var quad = elements[index]
-        let w = quad.primary
-        guard w > 0 else { return elements }
-        // Find the largest primary weight below `w` that is not already
-        // used by some element.
-        var target = w - 1
-        while target > 0 && isPrimaryTaken(target) {
-            target -= 1
+        guard quad.primary > 0 else { return elements }
+        if level == 2 {
+            // Lower the secondary to a free slot below the reset string's,
+            // and the primary below the reset string's primary.
+            guard let secTarget = freeWeightBelow(quad.secondary, level: 2),
+                  let priTarget = freeWeightBelow(quad.primary, level: 1) else {
+                return elements
+            }
+            quad.primary = priTarget
+            quad.secondary = secTarget
+            var result = Array(elements[0...index])
+            result[result.count - 1] = quad
+            return result
         }
-        if target == 0 {
+        // `[before 1]` / `[before 3]`: move the primary.
+        guard let target = freeWeightBelow(quad.primary, level: 1) else {
             // No slot below: keep the reset at the reset string's own
             // weight; the relation will then land above it.
             return elements
@@ -328,11 +345,15 @@ extension TailoredCollator {
         } else {
             contractions[key[0], default: [:]][key] = finalQuads
         }
-        // Maintain the used-primary set as the working table changes
-        // (`[before N]` placement reads it). The sorted level indexes are
-        // built once lazily for the clamp and are not updated per assign:
-        // updating them made the large starred-range locales (ja/standard,
-        // ko/standard) O(n^2).
-        for q in finalQuads where q.primary != 0 { usedPrimaries.insert(q.primary) }
+        // Maintain the used-weight sets as the working table changes
+        // (`[before N]` placement reads them). The sorted level indexes
+        // are built once lazily for the clamp and are not updated per
+        // assign: updating them made the large starred-range locales
+        // (ja/standard, ko/standard) O(n^2).
+        for q in finalQuads {
+            if q.primary != 0 { usedPrimaries.insert(q.primary) }
+            if q.secondary != 0 { usedSecondaries.insert(q.secondary) }
+            if q.tertiary != 0 { usedTertiaries.insert(q.tertiary) }
+        }
     }
 }

@@ -51,6 +51,13 @@ public struct TailoredCollator: Sendable {
     /// N]` placement asks "is this primary free?" in a loop; a Set keeps
     /// that O(1) instead of rebuilding or scanning the level index.
     var usedPrimaries: Set<UInt16> = []
+    /// The set of secondary weights already used by some element, for
+    /// `[before 2]` placement (the secondary is the level the reset must
+    /// move below, since the common secondary 0020 has no slot under it).
+    var usedSecondaries: Set<UInt16> = []
+    /// The set of tertiary weights already used by some element, for
+    /// `[before 3]` placement.
+    var usedTertiaries: Set<UInt16> = []
 
     /// The root source the tailoring builds on.
     public let source: CollationSource
@@ -98,18 +105,30 @@ public struct TailoredCollator: Sendable {
         self.singles = singles
         self.contractions = contractions
         self.prefixes = [:]
-        // Seed the used-primary set from the root collation so `[before
-        // N]` placement sees the root's primaries as taken.
+        // Seed the used-weight sets from the root collation so `[before
+        // N]` placement sees the root's weights as taken at each level.
         var usedPrimaries: Set<UInt16> = []
+        var usedSecondaries: Set<UInt16> = []
+        var usedTertiaries: Set<UInt16> = []
         for quads in singles.values {
-            for q in quads where q.primary != 0 { usedPrimaries.insert(q.primary) }
+            for q in quads {
+                if q.primary != 0 { usedPrimaries.insert(q.primary) }
+                if q.secondary != 0 { usedSecondaries.insert(q.secondary) }
+                if q.tertiary != 0 { usedTertiaries.insert(q.tertiary) }
+            }
         }
         for group in contractions.values {
             for quads in group.values {
-                for q in quads where q.primary != 0 { usedPrimaries.insert(q.primary) }
+                for q in quads {
+                    if q.primary != 0 { usedPrimaries.insert(q.primary) }
+                    if q.secondary != 0 { usedSecondaries.insert(q.secondary) }
+                    if q.tertiary != 0 { usedTertiaries.insert(q.tertiary) }
+                }
             }
         }
         self.usedPrimaries = usedPrimaries
+        self.usedSecondaries = usedSecondaries
+        self.usedTertiaries = usedTertiaries
         // Resolve `[import target]` commands (UTS #35 part 5, "Importing
         // Rules"): each import pulls in the CLDR tailorings for its
         // target, with CLDR's locale fallback, and their rules apply

@@ -37,6 +37,34 @@ extension TailoredCollator {
         usedPrimaries.contains(primary)
     }
 
+    /// true when `weight` at `level` is already used by some element in
+    /// the working table. `[before N]` placement asks this in a loop for
+    /// the secondary and tertiary levels (the used-primary set does not
+    /// cover them).
+    func isWeightTakenGlobal(_ weight: UInt16, level: Int) -> Bool {
+        switch level {
+        case 1: return usedPrimaries.contains(weight)
+        case 2: return usedSecondaries.contains(weight)
+        case 3: return usedTertiaries.contains(weight)
+        default: return false
+        }
+    }
+
+    /// The largest weight below `w` at `level` that no element in the
+    /// current working table uses, or nil when there is none (the weight
+    /// is already the minimum). Scans the used-weight sets, which `assign`
+    /// maintains per level, so it sees weights assigned during rule
+    /// application (the lazily built level indexes are stale).
+    func freeWeightBelow(_ w: UInt16, level: Int) -> UInt16? {
+        guard w > 0 else { return nil }
+        var candidate = w - 1
+        while candidate > 0 {
+            if !isWeightTakenGlobal(candidate, level: level) { return candidate }
+            candidate -= 1
+        }
+        return nil
+    }
+
     /// true when `weight` at `level` is already used by some element with
     /// the same combination of higher-level weights as `quad`.
     func isWeightTaken(_ weight: UInt16, level: Int, quad: WeightQuad) -> Bool {
