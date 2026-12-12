@@ -141,11 +141,14 @@ extension TailoredCollator {
     /// Clamp the incremented weight so it stays below the next weight at
     /// its level for the same higher-level combination. When no gap
     /// exists (the weight space is dense and the incremented weight
-    /// collides), RENUMBER: shift every working-table element whose
-    /// weight at this level is at or above the collision point up by one,
-    /// opening a slot for the tailored entry (the redesign: gaps between
-    /// assigned sort weights, UTS #35 part 5 "Orderings" — ICU renumbers
-    /// the same way). Shifting up preserves every existing ordering.
+    /// collides with an equal weight), RENUMBER: shift every
+    /// working-table element whose weight at this level is at or above
+    /// the collision point up by one, opening a slot for the tailored
+    /// entry (the redesign: gaps between assigned sort weights, UTS #35
+    /// part 5 "Orderings" — ICU renumbers the same way). Shifting up
+    /// preserves every existing ordering. The collision test is the
+    /// O(1) used-weight set, so the common no-collision path stays cheap
+    /// for the large locale tailorings.
     mutating func clamp(_ quad: inout WeightQuad, level: Int) {
         let weight = quad.weight(atLevel: level)
         if let next = nextWeightAbove(quad, level: level), weight >= next {
