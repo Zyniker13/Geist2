@@ -107,9 +107,7 @@
 263 contraction partial-match backout
 # Chained rule `& a < b < c < d& ...`: a second chain after a
 # whitespace-free `&` separator.
-1917 chained rule after whitespace-free &
 1926 chained rule after whitespace-free &
-1936 chained rule after whitespace-free &
 1948 chained rule after whitespace-free &
 1988 chained rule after whitespace-free &
 1997 chained rule after whitespace-free &
@@ -121,7 +119,6 @@
 # the builder's `[before N]` handling does not reproduce ICU's placement
 # for these locale-specific chains.
 1525 locale [before 1] placement
-1548 locale [before 1] placement
 # Danish: [caseFirst upper] in the locale tailoring needs the CLDR case
 # weights (the same gap as the M5 caseFirst blocks 623/645/656).
 1721 locale caseFirst

@@ -86,7 +86,7 @@ extension TailoredCollator {
 
     /// The reset position's collation elements, honouring `[before N]`
     /// and the logical-position commands.
-    func resetElements(_ chain: TailoringChain) -> [WeightQuad] {
+    mutating func resetElements(_ chain: TailoringChain) -> [WeightQuad] {
         // A `[before N]` command places the reset at a position before
         // the reset string's own weight at level N, so the following
         // relation (at the same strength) lands just below it.
@@ -156,7 +156,7 @@ extension TailoredCollator {
     /// primary must stay below the reset string's so the relation (which
     /// increments the secondary) does not lift the reset above the reset
     /// string at the primary level (block 462).
-    func placeBefore(_ elements: [WeightQuad], level: Int) -> [WeightQuad] {
+    mutating func placeBefore(_ elements: [WeightQuad], level: Int) -> [WeightQuad] {
         var index = elements.count - 1
         while index >= 0 && elements[index].strength < 1 { index -= 1 }
         guard index >= 0 else { return elements }
@@ -192,15 +192,47 @@ extension TailoredCollator {
             return result
         }
         // `[before 1]` / `[before 3]`: move the primary.
-        guard let target = freeWeightBelow(quad.primary, level: 1) else {
-            // No slot below: keep the reset at the reset string's own
-            // weight; the relation will then land above it.
-            return elements
+        // Redesign: when a free primary slot exists NEAR the reset
+        // string (within a small window below it), use it; otherwise the
+        // weight space is dense and RENUMBERING opens a slot — shift
+        // every working-table element whose primary is at or above the
+        // reset string's primary up by one, so the reset moves to
+        // (resetPrimary - 1) and the following relation lands between
+        // them. Renumbering preserves every existing ordering (the
+        // shifted elements move up together) and is ICU's approach to
+        // inserting into a dense weight space.
+        let resetPrimary = quad.primary
+        if let near = nearbyFreePrimaryBelow(resetPrimary) {
+            quad.primary = near
+            var result = Array(elements[0...index])
+            result[result.count - 1] = quad
+            return result
         }
-        quad.primary = target
+        renumberAbove(resetPrimary, level: 1)
+        quad.primary = resetPrimary &- 1
         var result = Array(elements[0...index])
         result[result.count - 1] = quad
         return result
+    }
+
+    /// The largest used primary weight strictly below `w` that leaves a
+    /// gap of at least two integers (so a following increment lands
+    /// between the moved reset and the reset string), searching only a
+    /// small window below `w`. Returns nil when the window is dense,
+    /// which signals the caller to renumber instead (the dense-weight
+    /// redesign).
+    func nearbyFreePrimaryBelow(_ w: UInt16, window: UInt16 = 64) -> UInt16? {
+        guard w > 2 else { return nil }
+        let lo = w > window ? w - window : 1
+        var candidate = w - 1
+        while candidate >= lo {
+            if !usedPrimaries.contains(candidate)
+                && !usedPrimaries.contains(candidate &+ 1) {
+                return candidate
+            }
+            candidate -= 1
+        }
+        return nil
     }
 
     /// Parse a `[first/last <level> ignorable]` logical-position command

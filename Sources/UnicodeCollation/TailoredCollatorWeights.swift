@@ -140,16 +140,91 @@ extension TailoredCollator {
 
     /// Clamp the incremented weight so it stays below the next weight at
     /// its level for the same higher-level combination. When no gap
-    /// exists, place it above the highest weight at its level.
+    /// exists (the weight space is dense and the incremented weight
+    /// collides), RENUMBER: shift every working-table element whose
+    /// weight at this level is at or above the collision point up by one,
+    /// opening a slot for the tailored entry (the redesign: gaps between
+    /// assigned sort weights, UTS #35 part 5 "Orderings" — ICU renumbers
+    /// the same way). Shifting up preserves every existing ordering.
     mutating func clamp(_ quad: inout WeightQuad, level: Int) {
         let weight = quad.weight(atLevel: level)
         if let next = nextWeightAbove(quad, level: level), weight >= next {
             if next > weight {
                 quad.setWeight(next - 1, atLevel: level)
             } else {
-                quad.setWeight(maxWeightAtLevel(level) &+ 1, atLevel: level)
+                // Collision in a dense window: renumber to make a slot.
+                renumberAbove(weight, level: level)
             }
         }
+    }
+
+    /// Shift every working-table element whose weight at `level` is at or
+    /// above `weight` up by one, opening a slot at `weight` (the
+    /// renumbering redesign). Order-preserving: every shifted element
+    /// moves up together, so their relative order and their order against
+    /// elements below the shift are unchanged. The used-weight sets and
+    /// the lazily built level indexes are updated/invalidated to match.
+    mutating func renumberAbove(_ weight: UInt16, level: Int) {
+        var shifted = false
+        for (key, quads) in singles {
+            var changed = false
+            var newQuads = quads
+            for i in newQuads.indices where newQuads[i].weight(atLevel: level) >= weight {
+                let w = newQuads[i].weight(atLevel: level)
+                newQuads[i].setWeight(w &+ 1, atLevel: level)
+                changed = true
+            }
+            if changed {
+                singles[key] = newQuads
+                shifted = true
+            }
+        }
+        for (start, group) in contractions {
+            var newGroup = group
+            var changed = false
+            for (key, quads) in group {
+                var newQuads = quads
+                for i in newQuads.indices where newQuads[i].weight(atLevel: level) >= weight {
+                    let w = newQuads[i].weight(atLevel: level)
+                    newQuads[i].setWeight(w &+ 1, atLevel: level)
+                    changed = true
+                }
+                if changed { newGroup[key] = newQuads }
+            }
+            if changed {
+                contractions[start] = newGroup
+                shifted = true
+            }
+        }
+        guard shifted else { return }
+        // Rebuild the used-weight sets for this level from the shifted
+        // table (the sets must not keep the old weights).
+        switch level {
+        case 1:
+            usedPrimaries = []
+            for quads in singles.values { for q in quads where q.primary != 0 { usedPrimaries.insert(q.primary) } }
+            for group in contractions.values {
+                for quads in group.values { for q in quads where q.primary != 0 { usedPrimaries.insert(q.primary) } }
+            }
+        case 2:
+            usedSecondaries = []
+            for quads in singles.values { for q in quads where q.secondary != 0 { usedSecondaries.insert(q.secondary) } }
+            for group in contractions.values {
+                for quads in group.values { for q in quads where q.secondary != 0 { usedSecondaries.insert(q.secondary) } }
+            }
+        case 3:
+            usedTertiaries = []
+            for quads in singles.values { for q in quads where q.tertiary != 0 { usedTertiaries.insert(q.tertiary) } }
+            for group in contractions.values {
+                for quads in group.values { for q in quads where q.tertiary != 0 { usedTertiaries.insert(q.tertiary) } }
+            }
+        default:
+            break
+        }
+        // The level indexes are stale after a renumber; rebuild lazily.
+        level1Index = nil
+        level2Index = nil
+        level3Index = nil
     }
 
     /// Ensure the level indexes are built.

@@ -177,3 +177,19 @@ import Testing
     #expect(col.compare("q", "\u{017F}", strength: .secondary) == .orderedAscending)
     #expect(col.compare("p", "q", strength: .secondary) == .orderedAscending)
 }
+
+@Test func s35_before1RenumbersDenseWeightsToInsertRelation() {
+    // The dense-weight redesign (UTS #35 part 5, "Orderings"): the DUCET
+    // primary weight space is dense, so `[before 1] c < m` after
+    // `& a < b < c < d` has no free primary between b and c. The builder
+    // RENUMBERS — it shifts every element at or above c's primary up by
+    // one, opening a slot for m between b and c — instead of parking the
+    // reset at a distant free weight. Order is preserved: a < b < m < c
+    // < d (blocks 1917, 1936).
+    let set = try! parseTailoringRules("& a < b < c < d& [before 1] c < m")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("a", "b", strength: .primary) == .orderedAscending)
+    #expect(col.compare("b", "m", strength: .primary) == .orderedAscending)
+    #expect(col.compare("m", "c", strength: .primary) == .orderedAscending)
+    #expect(col.compare("c", "d", strength: .primary) == .orderedAscending)
+}
