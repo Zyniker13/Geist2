@@ -141,3 +141,21 @@ import Testing
     #expect(col.compare("x", "y", strength: .tertiary) == .orderedAscending)
     #expect(col.compare("y", "z", strength: .secondary) == .orderedAscending)
 }
+
+@Test func s35_suppressContractionsTurnsOffNamedContractions() {
+    // `[suppressContractions [codepoints]]` (UTS #35 part 5, "Suppressing
+    // Contractions") turns off the contractions for the named code
+    // points: a contraction whose key contains a suppressed code point
+    // is not matched, so its members sort individually. Here the rule
+    // assigns `ch` as one tailored contraction; suppressing `c` refuses
+    // that match, so `ch` falls back to its root elements (c then h,
+    // two primaries) instead of the single tailored weight.
+    let set = try! parseTailoringRules("&z<ch [suppressContractions [c]]")
+    let col = TailoredCollator(rules: set)
+    // The tailored one-element `ch` match is refused: `ch` keeps its two
+    // root elements.
+    #expect(col.collationElements("ch").count == 2)
+    // The root elements (c = 0x24BF, h = 0x2570) sort before the
+    // tailored z (0x27C4 + 1), proving the contraction was suppressed.
+    #expect(col.compare("ch", "z", strength: .primary) == .orderedAscending)
+}

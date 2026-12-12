@@ -125,6 +125,9 @@ extension TailoredCollator {
             a.reach > b.reach
         }
         for length in stride(from: maxLength, through: 2, by: -1) {
+            // A key containing a code point `[suppressContractions]`
+            // named is not matched (UTS #35 part 5, "Suppressing
+            // Contractions"), so its members sort individually.
             // Contiguous match. A member that an earlier match already
             // consumed disqualifies the whole key (block 211).
             if start + length <= scalars.count {
@@ -135,7 +138,8 @@ extension TailoredCollator {
                 }
                 if !membersClash {
                     let key = Array(scalars[start..<(start + length)])
-                    if let quads = byKey[key] {
+                    if suppressedCodePoints.isDisjoint(with: key),
+                       let quads = byKey[key] {
                         let m = ContractionMatch(key: key, quads: quads,
                                                  consumed: Array((start + 1)..<(start + length)),
                                                  reach: start + length)
@@ -173,6 +177,10 @@ extension TailoredCollator {
             }
             return a.count < b.count
         }) {
+            // A key containing a code point `[suppressContractions]`
+            // named is not matched (UTS #35 part 5, "Suppressing
+            // Contractions").
+            guard suppressedCodePoints.isDisjoint(with: key) else { continue }
             let quads = byKey[key]!
             var i = start + 1 // key[0] already matched at scalars[start]
             var member = 1

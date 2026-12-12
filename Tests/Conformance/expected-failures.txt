@@ -50,8 +50,6 @@
 876 plain rule-set gap
 # [before 1] [before 2] [before 3] together.
 971 before 1 before 2 before 3
-# [suppressContractions] turns off contractions.
-993 suppressContractions
 # Hangul/LV syllables and Jamo contractions.
 1009 plain rule-set gap
 # [before 1] with [first regular]/[last variable] and maxVariable.

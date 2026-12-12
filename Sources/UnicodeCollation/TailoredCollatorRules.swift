@@ -255,11 +255,15 @@ extension TailoredCollator {
     /// using the working table.
     func lookup(_ scalars: [UInt32]) -> [WeightQuad] {
         let key = nfd(scalars)
-        // Longest contraction match first.
+        // Longest contraction match first. A contraction whose key
+        // contains a code point `[suppressContractions]` named is not
+        // matched (UTS #35 part 5, "Suppressing Contractions"), so its
+        // members sort individually.
         for length in stride(from: min(3, key.count), through: 2, by: -1) {
             guard key.count >= length else { continue }
             let prefixKey = Array(key.prefix(length))
-            if let group = contractions[key[0]], let quads = group[prefixKey] {
+            if suppressedCodePoints.isDisjoint(with: prefixKey),
+               let group = contractions[key[0]], let quads = group[prefixKey] {
                 return quads
             }
         }

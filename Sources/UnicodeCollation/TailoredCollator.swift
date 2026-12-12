@@ -58,6 +58,11 @@ public struct TailoredCollator: Sendable {
     /// The set of tertiary weights already used by some element, for
     /// `[before 3]` placement.
     var usedTertiaries: Set<UInt16> = []
+    /// The set of code points whose contractions `[suppressContractions]`
+    /// turns off (UTS #35 part 5, "Suppressing Contractions"). A
+    /// contraction whose key contains a suppressed code point is not
+    /// matched, so its members sort individually.
+    var suppressedCodePoints: Set<UInt32> = []
 
     /// The root source the tailoring builds on.
     public let source: CollationSource
@@ -76,6 +81,25 @@ public struct TailoredCollator: Sendable {
         if rules.commands.contains("backwards 2") {
             self.backwardsSecondary = true
         }
+        // A `[suppressContractions [codepoints]]` command turns off the
+        // contractions for the listed code points (UTS #35 part 5,
+        // "Suppressing Contractions"): a contraction whose key contains a
+        // suppressed code point is not matched, so its members sort
+        // individually. The argument is a list of code points and
+        // `-`-separated ranges, parsed from the command's inner text.
+        var suppressed: Set<UInt32> = []
+        for command in rules.commands where command.hasPrefix("suppressContractions") {
+            let inner = command.dropFirst("suppressContractions".count)
+                .trimmingCharacters(in: .whitespaces)
+            guard !inner.isEmpty else { continue }
+            // The inner text is `[...]` (the nested brackets are kept by
+            // the parser); strip them and split on whitespace.
+            let body = inner.hasPrefix("[") && inner.hasSuffix("]")
+                ? String(inner.dropFirst().dropLast())
+                : String(inner)
+            suppressed.formUnion(TailoredCollator.parseCodePointList(body))
+        }
+        self.suppressedCodePoints = suppressed
         // Seed the working table from the root collation.
         var singles: [UInt32: [WeightQuad]] = [:]
         var contractions: [UInt32: [[UInt32]: [WeightQuad]]] = [:]
@@ -160,6 +184,98 @@ public struct TailoredCollator: Sendable {
         for chain in rules.chains {
             apply(chain)
         }
+    }
+
+    /// Parse a `[suppressContractions]` argument: a whitespace-separated
+    /// list of code points and `-`-separated ranges, each a literal
+    /// scalar, a `'`-quoted token, or a `\`-escape (the LDML starred-list
+    /// syntax, UTS #35 part 5). Returns the code points the list names,
+    /// expanding every `-` range inclusively.
+    private static func isHexDigitScalar(_ s: Unicode.Scalar) -> Bool {
+        (s >= "0" && s <= "9") || (s >= "a" && s <= "f") || (s >= "A" && s <= "F")
+    }
+
+    private static func parseCodePointList(_ text: String) -> Set<UInt32> {
+        var result: Set<UInt32> = []
+        let scalars = Array(text.unicodeScalars)
+        var i = 0
+        func skipSpace() {
+            while i < scalars.count, scalars[i] == " " || scalars[i] == "\t"
+                    || scalars[i] == "\n" || scalars[i] == "\r" { i += 1 }
+        }
+        // Parse one item: a quoted token, a `\`-escape, or a literal.
+        func parseItem() -> UInt32? {
+            skipSpace()
+            guard i < scalars.count else { return nil }
+            let s = scalars[i]
+            if s == "'" {
+                // An apostrophe-quoted token: collect until the closing
+                // quote (a doubled quote is a literal).
+                i += 1
+                var cps: [UInt32] = []
+                while i < scalars.count {
+                    let c = scalars[i]
+                    if c == "'" {
+                        if i + 1 < scalars.count, scalars[i + 1] == "'" {
+                            cps.append(0x27); i += 2; continue
+                        }
+                        i += 1
+                        break
+                    }
+                    if c == "\\" {
+                        i += 1
+                        if i < scalars.count {
+                            // A hex escape: \UXXXXXXXX or \uXXXX.
+                            var hex = ""
+                            if scalars[i] == "U" || scalars[i] == "u" {
+                                i += 1
+                                while i < scalars.count, isHexDigitScalar(scalars[i]) {
+                                    hex.unicodeScalars.append(scalars[i]); i += 1
+                                }
+                                if let v = UInt32(hex, radix: 16) { cps.append(v) }
+                            } else {
+                                cps.append(scalars[i].value); i += 1
+                            }
+                        }
+                        continue
+                    }
+                    cps.append(c.value); i += 1
+                }
+                return cps.first
+            }
+            if s == "\\" {
+                i += 1
+                if i < scalars.count, scalars[i] == "U" || scalars[i] == "u" {
+                    i += 1
+                    var hex = ""
+                    while i < scalars.count, isHexDigitScalar(scalars[i]) {
+                        hex.unicodeScalars.append(scalars[i]); i += 1
+                    }
+                    return UInt32(hex, radix: 16)
+                }
+                if i < scalars.count {
+                    let v = scalars[i].value; i += 1; return v
+                }
+                return nil
+            }
+            i += 1
+            return s.value
+        }
+        skipSpace()
+        while i < scalars.count {
+            guard let first = parseItem() else { break }
+            skipSpace()
+            var last = first
+            if i < scalars.count, scalars[i] == "-" {
+                i += 1
+                if let second = parseItem() { last = second }
+            }
+            if first <= last {
+                for cp in first...last { result.insert(cp) }
+            }
+            skipSpace()
+        }
+        return result
     }
 
     /// The most recent relation's assigned key and elements, for a
