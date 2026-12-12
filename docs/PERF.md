@@ -1,15 +1,18 @@
 # Performance
 
 Numbers for the M8 benchmark and scaling test, recorded from
-`scripts/check.sh`'s quick mode and the on-demand full benchmark. The
-benchmark sorts seeded strings (several scripts: Latin, Cyrillic, Han,
-combining marks, Tangut/Nushu, unassigned) and builds their sort keys with
-the root collation and with the `de`, `ja`, and `zh-u-co-pinyin` tailorings.
+`scripts/check.sh`'s quick mode and the on-demand full benchmark, plus
+the M10 step 5 release-mode numbers. The benchmark sorts seeded strings
+(several scripts: Latin, Cyrillic, Han, combining marks, Tangut/Nushu,
+unassigned) and builds their sort keys with the root collation and with
+the `de`, `ja`, and `zh-u-co-pinyin` tailorings.
 
-Machine: Apple M6, macOS 27.2.1, Swift 6.4.2 (debug build). Debug numbers
-are not release numbers; the release build is several times faster.
+Machine: Apple M6, macOS 27.2.1, Swift 6.4.2.
 
-## Quick mode (100,000 strings, `scripts/check.sh`)
+## Quick mode (100,000 strings, `scripts/check.sh`, debug build)
+
+Debug numbers are not release numbers; the release build is several
+times faster.
 
 | Collation        | Time for 100,000 strings |
 |------------------|--------------------------|
@@ -22,19 +25,36 @@ Scaling test (root collation, 4× the input): base 25,000 strings = 6.9s,
 4× (100,000) = 26.1s, ratio 3.78 — under the 8× bound, so the sort-key
 build scales sub-linearly over this range.
 
-## Full benchmark (1,000,000 strings, on demand)
+## Release mode (1,000,000 strings, measured — M10 step 5)
 
-Run `swift test --filter s8_benchmark` (the test is `.disabled` so the
-gate skips it; remove `.disabled` or use the filter to run it). Each
-collation takes a couple of minutes for 1,000,000 strings in a debug
-build:
+Measured with a release-built (`swift build -c release`, `-O`) benchmark
+executable linking `libUnicodeCollation.a`, each collation run separately
+over the full 1,000,000 seeded strings. These are real measurements, not
+estimates.
 
 | Collation        | Time for 1,000,000 strings |
 |------------------|----------------------------|
-| root             | ~133s                      |
-| de               | ~133s                      |
-| ja               | ~133s                      |
-| zh-u-co-pinyin   | ~133s                      |
+| root             | 3.85s                      |
+| de               | 3.81s                      |
+| ja               | 3.84s                      |
+| zh-u-co-pinyin   | 3.88s                      |
+
+### Foundation comparison (macOS reference point)
+
+The same 1,000,000 strings sorted with Foundation's locale-aware
+`String.compare(_:options:range:locale:)` for the same locales, on the
+same Mac:
+
+| Locale           | Foundation time | Library time | Library / Foundation |
+|------------------|-----------------|--------------|----------------------|
+| en (root)        | 14.05s          | 3.85s        | 0.27x                |
+| de               | 14.00s          | 3.81s        | 0.27x                |
+| ja               | 14.65s          | 3.84s        | 0.26x                |
+| zh               | 15.33s          | 3.88s        | 0.25x                |
+
+The root collation's full sort of 1,000,000 strings takes 0.27x the time
+of Foundation's locale-aware sort of the same strings — well under the
+ROADMAP's three-times bound.
 
 ## Fast paths
 
