@@ -179,11 +179,28 @@ extension TailoredCollator {
         }
         guard quad.primary > 0 else { return elements }
         if level == 2 {
-            // Lower the secondary to a free slot below the reset string's,
-            // and the primary below the reset string's primary.
-            guard let secTarget = freeWeightBelow(quad.secondary, level: 2),
-                  let priTarget = freeWeightBelow(quad.primary, level: 1) else {
-                return elements
+            // `[before 2]`: lower the secondary AND the primary below the
+            // reset string's. Redesign (the dense-weight pattern proven
+            // for `[before 1]`): use a NEAR free slot for each level when
+            // one exists; otherwise RENUMBER that level to open a slot.
+            // The relation (which increments the secondary) then lands
+            // between the moved reset and the reset string at the
+            // secondary level.
+            let resetPrimary = quad.primary
+            let resetSecondary = quad.secondary
+            let secTarget: UInt16
+            if let near = nearbyFreeSecondaryBelow(resetSecondary) {
+                secTarget = near
+            } else {
+                renumberAbove(resetSecondary, level: 2)
+                secTarget = resetSecondary &- 1
+            }
+            let priTarget: UInt16
+            if let near = nearbyFreePrimaryBelow(resetPrimary) {
+                priTarget = near
+            } else {
+                renumberAbove(resetPrimary, level: 1)
+                priTarget = resetPrimary &- 1
             }
             quad.primary = priTarget
             quad.secondary = secTarget
@@ -228,6 +245,26 @@ extension TailoredCollator {
         while candidate >= lo {
             if !usedPrimaries.contains(candidate)
                 && !usedPrimaries.contains(candidate &+ 1) {
+                return candidate
+            }
+            candidate -= 1
+        }
+        return nil
+    }
+
+    /// The largest used secondary weight strictly below `w` that leaves a
+    /// gap of at least two integers (so a following `<<` increment lands
+    /// between the moved reset and the reset string), searching only a
+    /// small window below `w`. Returns nil when the window is dense,
+    /// which signals the caller to renumber instead (the dense-weight
+    /// redesign).
+    func nearbyFreeSecondaryBelow(_ w: UInt16, window: UInt16 = 64) -> UInt16? {
+        guard w > 2 else { return nil }
+        let lo = w > window ? w - window : 1
+        var candidate = w - 1
+        while candidate >= lo {
+            if !usedSecondaries.contains(candidate)
+                && !usedSecondaries.contains(candidate &+ 1) {
                 return candidate
             }
             candidate -= 1
