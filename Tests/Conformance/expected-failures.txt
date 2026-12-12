@@ -18,8 +18,6 @@
 
 # strength= (quaternary) comparison strength is not applied by the builder.
 426 strength=
-# [before 2] secondary-before placement.
-452 before 2
 # [before 3] tertiary-before placement.
 472 before 3
 # [before 2] with [first/last primary ignorable] logical positions.

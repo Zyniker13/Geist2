@@ -161,6 +161,22 @@ extension TailoredCollator {
         while index >= 0 && elements[index].strength < 1 { index -= 1 }
         guard index >= 0 else { return elements }
         var quad = elements[index]
+        if level == 2 && quad.primary == 0 {
+            // The reset string's last element is an implicit BBBB
+            // element (primary 0, secondary weight): there is no
+            // primary to lower, so move just the secondary to a free
+            // slot below the reset string's own secondary. The relation
+            // (which increments the secondary) then lands below the
+            // reset string at the secondary level (block 452: ſ keeps
+            // its root secondary 288, p and q go below it).
+            guard let secTarget = freeWeightBelow(quad.secondary, level: 2) else {
+                return elements
+            }
+            quad.secondary = secTarget
+            var result = Array(elements[0...index])
+            result[result.count - 1] = quad
+            return result
+        }
         guard quad.primary > 0 else { return elements }
         if level == 2 {
             // Lower the secondary to a free slot below the reset string's,

@@ -159,3 +159,21 @@ import Testing
     // tailored z (0x27C4 + 1), proving the contraction was suppressed.
     #expect(col.compare("ch", "z", strength: .primary) == .orderedAscending)
 }
+
+@Test func s35_before2PlacesRelationBelowImplicitBBBBReset() {
+    // `[before 2]` on a reset whose last element is an implicit BBBB
+    // element (primary 0, a secondary weight — UTS #35 part 5, "Tailoring
+    // Before a Root Position"): there is no primary to lower, so the
+    // reset's secondary moves to a free slot below its own, and the
+    // `<<` relation lands below the reset string at the secondary level.
+    // Here ſ (U+017F) carries the implicit BBBB secondary; `p` and `q`
+    // sort below ſ at the secondary level.
+    let set = try! parseTailoringRules("""
+    &[before 2]\u{017F}<<p
+    &[before 2]\u{017F}<<q
+    """)
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("p", "\u{017F}", strength: .secondary) == .orderedAscending)
+    #expect(col.compare("q", "\u{017F}", strength: .secondary) == .orderedAscending)
+    #expect(col.compare("p", "q", strength: .secondary) == .orderedAscending)
+}
