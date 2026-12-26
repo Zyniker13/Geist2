@@ -31,18 +31,19 @@ import Testing
 }
 
 @Test func s35_quaternaryAfterPlacesRelationAfterReset() {
-    // `& a <<<< b` maps b after a at the fourth level. The reset "a"
-    // has no CE with strength >= 4, so per UTS #35 part 5 the elements
-    // reset to a single completely-ignorable CE and the fourth-level
-    // weight is incremented on it: b carries only a quaternary weight.
-    // At tertiary b's key is empty, so b sorts before a; the two differ
-    // only at the identical level, where b's quaternary weight places it
-    // after a's ignorable.
+    // `& a <<<< b` maps b after a at the fourth level. Per UTS #35
+    // part 5 ("Orderings"), the operator targets the reset's CE: b
+    // carries a's primary and other weights with its quaternary
+    // incremented (0 -> 1). b differs from a only at the fourth level,
+    // so at tertiary they tie and at identical/quaternary b sorts after
+    // a (block 426: `&a=e<<<<q<<<<r<x<<<X<<y<<<Y` with `%
+    // strength=quaternary` expects `= e`, `<4 q`, `<4 r`, `<1 x`).
     let set = try! parseTailoringRules("& a <<<< b")
     let col = TailoredCollator(rules: set)
-    #expect(col.compare("b", "a", strength: .tertiary) == .orderedAscending)
-    #expect(col.compare("b", "a", strength: .identical) == .orderedAscending)
-    #expect(col.compare("a", "b", strength: .identical) == .orderedDescending)
+    #expect(col.compare("a", "b", strength: .tertiary) == .orderedSame)
+    #expect(col.compare("a", "b", strength: .quaternary) == .orderedAscending)
+    #expect(col.compare("a", "b", strength: .identical) == .orderedAscending)
+    #expect(col.compare("b", "a", strength: .identical) == .orderedDescending)
 }
 
 @Test func s35_equalMapsRelationToResetElements() {

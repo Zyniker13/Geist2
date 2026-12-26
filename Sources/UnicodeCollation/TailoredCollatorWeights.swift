@@ -102,6 +102,33 @@ extension TailoredCollator {
     /// The increment step of the operator algorithm (UTS #35 part 5,
     /// "Orderings").
     mutating func increment(_ elements: [WeightQuad], level: Int) -> [WeightQuad] {
+        // A quaternary-after operator increments the reset CE's own
+        // quaternary (0 -> 1) and keeps its primary and other weights,
+        // so the relation string sorts after the reset string at the
+        // quaternary level and the reset string still compares at
+        // primary/secondary/tertiary (block 426: `<4 q` after `&a=e<<<<q`
+        // with a at P9349S32T2 must keep a < x at primary). The
+        // strength-search below would not find a CE at level 4 (the
+        // reset's quaternary is 0), so the level-4 case is handled
+        // directly here.
+        if level == 4 {
+            var index = elements.count - 1
+            while index >= 0 && elements[index].strength < 1 { index -= 1 }
+            var quad: WeightQuad
+            var result: [WeightQuad]
+            if index >= 0 {
+                quad = elements[index]
+                result = Array(elements[0...index])
+            } else {
+                quad = WeightQuad(0, 0, 0)
+                result = [quad]
+            }
+            let w = quad.quaternary
+            quad.quaternary = w &+ 1
+            clamp(&quad, level: 4)
+            result[result.count - 1] = quad
+            return result
+        }
         // Find the last element whose strength is at least `level`. When
         // there is none (the reset is ignorable or empty), the spec says
         // to reset to a single completely-ignorable CE and then

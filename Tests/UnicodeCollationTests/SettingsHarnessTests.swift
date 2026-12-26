@@ -125,7 +125,8 @@ private func settings(for attributes: [String: String]) -> CollationSettings? {
             case "primary": settings.strength = .primary
             case "secondary": settings.strength = .secondary
             case "tertiary": settings.strength = .tertiary
-            case "quaternary", "identical": settings.strength = .identical
+            case "quaternary": settings.strength = .quaternary
+            case "identical": settings.strength = .identical
             default: return nil
             }
         case "alternate":

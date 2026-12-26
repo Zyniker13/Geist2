@@ -13,7 +13,8 @@ public enum Strength: Sendable {
     case primary      // 1: only primary weights
     case secondary    // 2: primary and secondary
     case tertiary     // 3: primary, secondary, tertiary (default)
-    case identical    // 4: everything plus the NFD code points
+    case quaternary   // 4: through the fourth level (tailoring-placed L4)
+    case identical    // 5: everything plus the NFD code points
 }
 
 /// The result of comparing two strings (mirrors Foundation's
@@ -147,6 +148,7 @@ func emitLevels(_ quads: [(UInt16, UInt16, UInt16, UInt16)],
     case .primary: maxLevel = 1
     case .secondary: maxLevel = 2
     case .tertiary: maxLevel = 3
+    case .quaternary: maxLevel = 4
     case .identical: maxLevel = 4
     }
     // Under .shifted the fourth level is part of the key up to

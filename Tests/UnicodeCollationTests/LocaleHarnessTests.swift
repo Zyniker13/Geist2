@@ -36,7 +36,8 @@ import Testing
             case "primary": sectionStrength = .primary
             case "secondary": sectionStrength = .secondary
             case "tertiary": sectionStrength = .tertiary
-            case "quaternary", "identical": sectionStrength = .identical
+            case "quaternary": sectionStrength = .quaternary
+            case "identical": sectionStrength = .identical
             default: sectionStrength = nil
             }
         } else {
@@ -53,6 +54,7 @@ import Testing
                 case 1: strength = .primary
                 case 2: strength = .secondary
                 case 3: strength = .tertiary
+                case 4: strength = .quaternary
                 default: strength = .identical
                 }
                 if let cap = sectionStrength {
@@ -122,7 +124,8 @@ private func minStrength(_ a: Strength, _ b: Strength) -> Strength {
         case .primary: return 1
         case .secondary: return 2
         case .tertiary: return 3
-        case .identical: return 4
+        case .quaternary: return 4
+        case .identical: return 5
         }
     }
     return rank(a) <= rank(b) ? a : b
