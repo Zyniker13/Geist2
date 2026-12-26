@@ -75,10 +75,6 @@
 # alternate=shifted with maxVariable.
 2206 alternate maxVariable
 # [before 2] secondary-before placement.
-2257 before 2
-# [before 2] secondary-before placement.
-2265 before 2
-# [before 2] secondary-before placement.
 2369 before 2
 # [import] imports rules from another collation.
 2463 import

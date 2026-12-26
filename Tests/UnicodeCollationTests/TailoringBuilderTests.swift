@@ -30,6 +30,26 @@ import Testing
     #expect(col.compare("a", "b", strength: .secondary) == .orderedSame)
 }
 
+@Test func s35_before2RespectsTailoredNeighbourSecondary() {
+    // ICU ticket 10108: `[before 2]` on a reset string whose neighbour
+    // directly below carries the slot the nearby pair would take. The
+    // moved reset keeps the reset string's primary (so the relation
+    // sorts above the neighbour at primary strength) and the reset
+    // string's secondary is renumbered up to open two slots: the moved
+    // reset takes the lower and the relation's increment the one just
+    // below the reset string (blocks 2257, 2265).
+    let set1 = try! parseTailoringRules("&a<w<<x &[before 2]x<<y")
+    let col1 = TailoredCollator(rules: set1)
+    #expect(col1.compare("a", "w") == .orderedAscending)
+    #expect(col1.compare("w", "y") == .orderedAscending)
+    #expect(col1.compare("y", "x") == .orderedAscending)
+    let set2 = try! parseTailoringRules("&a<<w<<<x &[before 2]x<<y")
+    let col2 = TailoredCollator(rules: set2)
+    #expect(col2.compare("a", "y") == .orderedAscending)
+    #expect(col2.compare("y", "w") == .orderedAscending)
+    #expect(col2.compare("w", "x") == .orderedAscending)
+}
+
 @Test func s35_quaternaryAfterPlacesRelationAfterReset() {
     // `& a <<<< b` maps b after a at the fourth level. Per UTS #35
     // part 5 ("Orderings"), the operator targets the reset's CE: b

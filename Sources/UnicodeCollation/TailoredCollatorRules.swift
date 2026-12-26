@@ -189,6 +189,41 @@ extension TailoredCollator {
             let resetPrimary = quad.primary
             let resetSecondary = quad.secondary
             let secTarget: UInt16
+            // When the slot directly below the reset string is used (a
+            // tailored neighbour's common secondary, ICU ticket 10108
+            // blocks 2257-2281), the nearby pair below the reset string
+            // can sit BELOW that neighbour (block 2257: w's common
+            // secondary S32 directly below x's S33, so the free pair is
+            // 30/31), putting the relation below the neighbour instead of
+            // between it and the reset string. Renumber the reset string's
+            // own secondary up ONCE and place the moved reset at its old
+            // slot: the relation's increment then takes the slot just
+            // below the shifted reset string, above the neighbour. The
+            // reset string's PRIMARY stays put (the nearby pair moved it
+            // below the neighbour's primary in the old code, which is why
+            // `w < y` failed at primary strength); the renumbered
+            // secondary keeps the reset string above its own neighbour.
+            if usedSecondaries.contains(resetSecondary &- 1) {
+                // Open TWO slots under the reset string: renumber its
+                // secondary up twice so the reset string sits two up and
+                // the two slots below it are free. The moved reset takes
+                // the lower slot and the relation's increment takes the
+                // one just below the reset string. The reset string's
+                // PRIMARY stays put (the nearby pair moved it below the
+                // neighbour's primary in the old code, which is why
+                // `w < y` failed at primary strength); the renumbered
+                // secondary keeps the reset string above its own
+                // neighbour. (Block 2257: w at S32 directly below x's
+                // S33; block 2265: a at S32 directly below x's S33.)
+                renumberAbove(resetSecondary, level: 2)
+                renumberAbove(resetSecondary &+ 1, level: 2)
+                secTarget = resetSecondary
+                quad.primary = resetPrimary
+                quad.secondary = secTarget
+                var result = Array(elements[0...index])
+                result[result.count - 1] = quad
+                return result
+            }
             if let near = nearbyFreeSecondaryBelow(resetSecondary) {
                 secTarget = near
             } else {
