@@ -192,15 +192,29 @@ extension TailoredCollator {
             if let near = nearbyFreeSecondaryBelow(resetSecondary) {
                 secTarget = near
             } else {
+                // The window below the reset is dense. Open TWO free slots
+                // under the reset string: renumber its secondary up (freeing
+                // its old slot), then renumber once more so the reset string
+                // sits two up and the slots below it are free. The reset
+                // takes the lower slot and the relation's increment takes
+                // the one above — the slot one below the reset string may
+                // be taken by a tailored neighbour's common secondary
+                // (ICU ticket 10108 blocks 2257-2281), and a single freed
+                // slot leaves the increment colliding with the reset string
+                // (blocks 1917/1936).
                 renumberAbove(resetSecondary, level: 2)
-                secTarget = resetSecondary &- 1
+                renumberAbove(resetSecondary &+ 1, level: 2)
+                secTarget = resetSecondary
             }
             let priTarget: UInt16
             if let near = nearbyFreePrimaryBelow(resetPrimary) {
                 priTarget = near
             } else {
+                // Two freed slots, as above: the reset takes the lower and
+                // the relation's increment the upper one.
                 renumberAbove(resetPrimary, level: 1)
-                priTarget = resetPrimary &- 1
+                renumberAbove(resetPrimary &+ 1, level: 1)
+                priTarget = resetPrimary
             }
             quad.primary = priTarget
             quad.secondary = secTarget
@@ -225,8 +239,16 @@ extension TailoredCollator {
             result[result.count - 1] = quad
             return result
         }
+        // The window below the reset is dense. Open TWO free slots under
+        // the reset string (renumber twice): the reset takes the lower and
+        // the relation's increment the upper one. A single freed slot
+        // leaves the increment colliding with the reset string (blocks
+        // 1917/1936), and the slot one below the reset string may be taken
+        // by a tailored neighbour's common primary (ICU ticket 10108
+        // blocks 2257-2281).
         renumberAbove(resetPrimary, level: 1)
-        quad.primary = resetPrimary &- 1
+        renumberAbove(resetPrimary &+ 1, level: 1)
+        quad.primary = resetPrimary
         var result = Array(elements[0...index])
         result[result.count - 1] = quad
         return result
