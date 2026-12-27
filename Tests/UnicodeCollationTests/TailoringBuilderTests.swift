@@ -771,3 +771,16 @@ import Testing
     // The tertiary set is untouched by a level-2 reservation.
     #expect(!col.usedTertiaries.contains(999))
 }
+
+@Test func s35_reservePositionSkipsTakenSlots() {
+    // Decision 0002: reservePosition scans down from the weight and
+    // skips taken slots, so a reservation lands on the highest FREE slot
+    // strictly below, not merely the slot below.
+    let set = try! parseTailoringRules("&a<w<x")
+    var col = TailoredCollator(rules: set)
+    // Take 199 and 198 first; a reservation below 200 must skip them.
+    #expect(col.reservePosition(level: 1, below: 200) == 199)
+    #expect(col.reservePosition(level: 1, below: 200) == 198)
+    #expect(col.reservePosition(level: 1, below: 200) == 197)
+    #expect(col.reservePosition(level: 1, below: 200) == 196)
+}
