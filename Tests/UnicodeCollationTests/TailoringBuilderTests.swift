@@ -699,3 +699,21 @@ import Testing
     let records = col.reservedSlots[col.nfd([0x65])] ?? []
     #expect(records.count == 1)
 }
+
+@Test func s35_stackedBefore1ChainBuildsOnTheFirstResult() {
+    // Decision 0002 (current behaviour, pinned): a second `[before 1]`
+    // chain on the same reset key stacks on the first chain's result —
+    // its relation builds one slot above the first chain's relation, and
+    // only the first chain's placement records a reserved slot. The
+    // consumed-position design will change the placement; this test
+    // detects it.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f &e &[before 1]e<g")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // The first chain's relation lands one slot above the reserved slot;
+    // the stacked chain's relation lands one slot above that.
+    #expect(col.collationElements("f").last!.primary == slot &+ 1)
+    #expect(col.collationElements("g").last!.primary == slot &+ 2)
+    // Only the first chain recorded.
+    #expect((col.reservedSlots[col.nfd([0x65])] ?? []).count == 1)
+}
