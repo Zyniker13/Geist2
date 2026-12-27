@@ -1076,3 +1076,13 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForAMultiChainWithoutBefore() {
+    // Decision 0002: several plain chains (no `[before N]`) in one rule
+    // set record no reserved slot — the record belongs to `[before N]`
+    // placements only.
+    let set = try! parseTailoringRules("&a<b<c &c<d<e &d<e<f")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
