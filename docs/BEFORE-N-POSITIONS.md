@@ -93,3 +93,36 @@ Two parts of the model are NOT wired, deliberately:
   `reservedPlacement` (`62b8ee3`), kept per reset key in `reservedSlots` as
   a list per key (`dec3cfb`), so a stacked chain has the position to
   extend — consuming it is the remaining step.
+
+Two experiments were tried and REVERTED (both measured, not guessed):
+
+- **Recording the dense placement** (`placeBefore`'s level-1 dense path):
+  the reset's position is not stable there — the two renumbers shift the
+  table after the record is written (probed: record 9351, reset ends at
+  9353), so a record would be stale by construction. The dense path stays
+  record-free until a design places the reset at a stable position.
+- **Recording inside `reservePosition`**: duplicates entries (placeBefore
+  already records the same slot), breaking the per-key list's invariants.
+  The bookkeeping stays in one place; consolidating it belongs in the
+  dense-path design.
+
+Test matrix (all green): `s35_reservePositionBounds`,
+`s35_before1ReservesItsPrimarySlot`, `s35_before2ReservesItsSecondarySlot`,
+`s35_before3SharesTheLevel1PrimaryPath`, `s35_before3ReservesItsPrimarySlot`,
+`s35_beforePlacementRecordsItsReservedSlot`,
+`s35_plainChainClearsTheReservedSlotRecord`,
+`s35_reservedSlotsSurviveAnUnrelatedChain`,
+`s35_reservedSlotsKeepKeysIndependent`,
+`s35_before3RecordsItsReservedPrimarySlot`,
+`s35_densePlacementRecordsWithoutReserving` (reverted to
+`s35_densePlacementLeavesNoReservedRecord`),
+`s35_before2DensePathRecordsNothing`,
+`s35_reservedSlotSurvivesALaterAssign`,
+`s35_nextReservedSlotFindsTheStackedChainSlot`,
+`s35_nextReservedSlotFollowsRenumberInvalidation`,
+`s35_nextReservedSlotReturnsNilAtTheMinimum`,
+`s35_nextReservedSlotIsLevelAware`,
+`s35_nextReservedSlotPicksTheLowestSlotAtTheLevel`,
+`s35_renumberAboveDropsStaleReservedRecords`,
+`s35_renumberInvalidationIsSlotBasedAcrossLevels`,
+`s35_reservePositionNeverReissuesARecordedSlot`.
