@@ -344,3 +344,19 @@ import Testing
     let second = col.reservePosition(level: 1, below: 100)
     #expect(second == 98)
 }
+
+@Test func s35_before3SharesTheLevel1PrimaryPath() {
+    // Decision 0002 step 3: `[before 3]` moves the primary (the common
+    // case the root positions rely on), so it shares the level-1 near
+    // path and its reservation: a following reservation below the reset's
+    // primary lands strictly lower.
+    let rules = "&a<w<B &[before 3]B<<<y"
+    let set = try! parseTailoringRules(rules)
+    var col = TailoredCollator(rules: set)
+    let bPrimary = col.collationElements("B").last!.primary
+    let first = col.reservePosition(level: 1, below: bPrimary)
+    #expect(first != nil)
+    let second = col.reservePosition(level: 1, below: bPrimary)
+    #expect(second != nil)
+    #expect(second! < first!)
+}
