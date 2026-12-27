@@ -977,3 +977,13 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForAnExpansionChain() {
+    // Decision 0002: an expansion chain (`&a=A|B`) maps the relation to
+    // the extension's elements; it is not a `[before N]` placement, so it
+    // records no reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d&a=A|B")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
