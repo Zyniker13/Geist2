@@ -117,6 +117,21 @@ no working-table gate separates them — it is blocked on ICU ground truth
 (the local ICU 79 dylibs segfault). Do not re-try the case-pair move for
 472; it needs the per-tailoring case-pair semantics.
 
+**Consumed-position variant (2026-12-27, REVERTED):** implemented the
+stacked chain consuming the reserved position — a `[before N]` chain
+stacking on a reset key with a recorded reserved slot takes
+`nextReservedSlot(for:level:)` and places its relation's weight at that
+slot instead of stacking on the first chain's final elements. MEASURED:
+REGRESSED blocks 442 and 462 (rules harness 102 passed, 36 expected,
+2 unexpected). The placement-at-the-next-slot moves the stacked relation
+below the first chain's relation, which is the wrong direction for these
+blocks (the second relation must land ABOVE the first, not below). The
+consumed-position design as specified (place at the next slot) conflicts
+with the stacked ordering these blocks need; a correct design must place
+the stacked relation between the reserved slot and the first relation, or
+renumber. REVERTED to `1e91b0d`. Do not re-try placing the stacked
+relation AT the next reserved slot.
+
 Two experiments were tried and REVERTED (both measured, not guessed):
 
 - **Recording the dense placement** (`placeBefore`'s level-1 dense path):
