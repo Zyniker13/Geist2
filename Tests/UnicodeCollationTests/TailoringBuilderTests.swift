@@ -1086,3 +1086,12 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForAChainWithOnlyCommands() {
+    // Decision 0002: a chain whose commands are all non-placement commands
+    // (no `[before N]`) records no reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d &[variable top] &[normalization on]")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
