@@ -930,3 +930,15 @@ import Testing
         #expect(col.collationElements(s).last!.primary < slot)
     }
 }
+
+@Test func s35_reservedSlotOrdersTheResetBeforeTheResetString() {
+    // Decision 0002: the reserved slot orders the reset string's elements
+    // before the reset string itself at the primary level — the whole
+    // point of `[before 1]`.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    // The relation (f, carrying the reserved slot + 1) sorts before e's
+    // root position, and e's own key keeps its root position.
+    #expect(col.compare("f", "e", strength: .primary) == .orderedAscending)
+    #expect(col.compare("a", "f", strength: .primary) == .orderedAscending)
+}
