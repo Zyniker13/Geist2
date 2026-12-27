@@ -854,3 +854,17 @@ import Testing
     #expect(col.usedPrimaries.contains(slot))
     #expect(col.usedPrimaries.contains(slot &+ 1))
 }
+
+@Test func s35_twoResetsInOneRuleSetBothRecord() {
+    // Decision 0002: two `[before 1]` resets in one rule set (different
+    // keys) each record their reserved position; the second placement
+    // does not overwrite or invalidate the first.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f &g<h<i &[before 1]i<j")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedSlots.count == 2)
+    let eSlot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    let iSlot = col.reservedSlots[col.nfd([0x69])]!.first!.slot
+    #expect(eSlot != iSlot)
+    #expect(col.usedPrimaries.contains(eSlot))
+    #expect(col.usedPrimaries.contains(iSlot))
+}
