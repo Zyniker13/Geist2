@@ -1056,3 +1056,13 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForAFirstIgnorableCommand() {
+    // Decision 0002: a `[first primary ignorable]` logical-position
+    // command maps the reset to a boundary CE; it is not a `[before N]`
+    // placement, so it records no reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d &[first primary ignorable]")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
