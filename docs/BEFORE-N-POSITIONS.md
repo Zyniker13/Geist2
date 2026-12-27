@@ -92,7 +92,12 @@ Two parts of the model are NOT wired, deliberately:
   record now exists: `placeBefore`'s near paths record the reserved slot in
   `reservedPlacement` (`62b8ee3`), kept per reset key in `reservedSlots` as
   a list per key (`dec3cfb`), so a stacked chain has the position to
-  extend — consuming it is the remaining step.
+  extend — consuming it is the remaining step. Measured (2026-12-27,
+  `e70adab`): a stacked `[before 1]` chain currently builds one slot above
+  the first chain's relation (f at slot+1, g at slot+2) and only the first
+  chain records; the consumed-position design replaces that placement and
+  the pinned test `s35_stackedBefore1ChainBuildsOnTheFirstResult` detects
+  the change.
 
 Two experiments were tried and REVERTED (both measured, not guessed):
 
