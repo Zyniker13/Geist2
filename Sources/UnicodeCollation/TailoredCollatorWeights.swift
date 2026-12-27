@@ -65,6 +65,35 @@ extension TailoredCollator {
         return nil
     }
 
+    /// Reserve a weight slot strictly below `w` at `level` (decision 0002,
+    /// step 3 — the per-level position allocator's primitive). Returns the
+    /// largest weight below `w` that no element in the working table uses,
+    /// and MARKS IT TAKEN so later placements see it reserved. Reservation,
+    /// not a post-hoc search for a free integer, is what makes insertion
+    /// into a dense weight space possible: the slot is claimed before any
+    /// element is placed into it, so a following chain stacking on the same
+    /// reset key cannot collide with it. Returns nil when no slot exists
+    /// below `w` (the weight is already the minimum). Levels 1...3 only;
+    /// `[before N]` places at those levels (UTS #35 part 5, "Tailoring
+    /// Before a Root Position").
+    mutating func reservePosition(level: Int, below w: UInt16) -> UInt16? {
+        guard w > 0, (1...3).contains(level) else { return nil }
+        var candidate = w &- 1
+        while candidate > 0 {
+            if !isWeightTakenGlobal(candidate, level: level) {
+                switch level {
+                case 1: usedPrimaries.insert(candidate)
+                case 2: usedSecondaries.insert(candidate)
+                case 3: usedTertiaries.insert(candidate)
+                default: break
+                }
+                return candidate
+            }
+            candidate -= 1
+        }
+        return nil
+    }
+
     /// true when `weight` at `level` is already used by some element with
     /// the same combination of higher-level weights as `quad`.
     func isWeightTaken(_ weight: UInt16, level: Int, quad: WeightQuad) -> Bool {

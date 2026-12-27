@@ -258,3 +258,37 @@ import Testing
     #expect(col.compare("px", "y", strength: .tertiary) == .orderedSame)
     #expect(col.compare("pa", "y", strength: .tertiary) == .orderedSame)
 }
+// M10: the per-level position allocator (decision 0002, step 3).
+// `reservePosition` claims a slot strictly below a weight at a level and
+// marks it taken, so a following chain stacking on the same reset key
+// cannot collide with it (UTS #35 part 5, "Tailoring Before a Root
+// Position"; the dense DUCET primary space makes reservation, not a
+// post-hoc free-integer search, the only way to insert).
+
+@Test func s35_reservePositionClaimsSlotBelowWeight() {
+    // The allocator returns a slot strictly below the weight and marks it
+    // taken, so the next reservation lands on the next free slot down
+    // instead of the same one.
+    var col = TailoredCollator(rules: try! parseTailoringRules("& a < b"))
+    let first = col.reservePosition(level: 1, below: 10000)
+    #expect(first != nil)
+    #expect(first! < 10000)
+    let second = col.reservePosition(level: 1, below: 10000)
+    #expect(second != nil)
+    #expect(second! < first!)
+}
+
+@Test func s35_reservePositionReturnsNilAtTheMinimum() {
+    // No slot exists below the minimum weight: the allocator returns nil
+    // rather than wrapping or returning 0.
+    var col = TailoredCollator(rules: try! parseTailoringRules("& a < b"))
+    #expect(col.reservePosition(level: 1, below: 1) == nil)
+    #expect(col.reservePosition(level: 1, below: 0) == nil)
+}
+
+@Test func s35_reservePositionOnlyLevelsOneToThree() {
+    // `[before N]` places at levels 1...3; the allocator refuses level 4
+    // (the quaternary level has no reserved-position semantics).
+    var col = TailoredCollator(rules: try! parseTailoringRules("& a < b"))
+    #expect(col.reservePosition(level: 4, below: 10000) == nil)
+}
