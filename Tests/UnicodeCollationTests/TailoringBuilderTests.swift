@@ -1027,3 +1027,13 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForANormalizationCommand() {
+    // Decision 0002: a `[normalization on/off]` command toggles
+    // normalization; it is not a `[before N]` placement, so it records no
+    // reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d &[normalization off]")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
