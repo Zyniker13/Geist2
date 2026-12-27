@@ -562,3 +562,20 @@ import Testing
     // Without a level, any record counts.
     #expect(col.nextReservedSlot(for: col.nfd([0x65])) == slot - 1)
 }
+
+@Test func s35_nextReservedSlotPicksTheLowestSlotAtTheLevel() {
+    // Decision 0002: with records at several levels for one key, the
+    // level-aware accessor picks the lowest slot AT the requested level,
+    // not the lowest slot overall.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // Add a level-3 record below the level-1 one.
+    col.reservedSlots[col.nfd([0x65])]?.append((level: 3, slot: slot &- 5))
+    // Level 3 picks its own record's slot; level 1 still picks the
+    // level-1 record's slot (the level-3 record does not count).
+    #expect(col.nextReservedSlot(for: col.nfd([0x65]), level: 3) == slot &- 6)
+    #expect(col.nextReservedSlot(for: col.nfd([0x65]), level: 1) == slot - 1)
+    // Unfiltered picks the lowest overall (the level-3 record).
+    #expect(col.nextReservedSlot(for: col.nfd([0x65])) == slot &- 6)
+}
