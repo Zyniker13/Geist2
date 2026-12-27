@@ -282,6 +282,12 @@ extension TailoredCollator {
                 return result
             }
             if let near = nearbyFreeSecondaryBelow(resetSecondary) {
+                // Reserve the near slot so a following stacked chain on
+                // the same reset key cannot place into it (decision 0002,
+                // step 3, the level-2 mirror of the primary near path).
+                // The reset lands exactly here, so marking it taken is
+                // honest; the next reservation lands one slot lower.
+                _ = reservePosition(level: 2, below: near &+ 1)
                 secTarget = near
             } else {
                 // The window below the reset is dense. Open TWO free slots
