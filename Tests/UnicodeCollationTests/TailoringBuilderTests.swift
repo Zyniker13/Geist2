@@ -528,3 +528,22 @@ import Testing
     #expect(col.nextReservedSlot(for: col.nfd([0x65])) == eSlot - 1)
     #expect(col.nextReservedSlot(for: col.nfd([0x69])) == iSlot - 1)
 }
+
+@Test func s35_reservePositionNeverReissuesARecordedSlot() {
+    // Decision 0002: the reserved slot is marked taken, so a reservation
+    // below it never hands out the recorded slot itself — only strictly
+    // lower free slots.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // Three reservations below the recorded slot all land strictly below.
+    let first = col.reservePosition(level: 1, below: slot)
+    let second = col.reservePosition(level: 1, below: slot)
+    let third = col.reservePosition(level: 1, below: slot)
+    #expect(first != nil && second != nil && third != nil)
+    #expect(first! < slot)
+    #expect(second! < first!)
+    #expect(third! < second!)
+    // The recorded slot is still taken (never re-issued).
+    #expect(col.usedPrimaries.contains(slot))
+}
