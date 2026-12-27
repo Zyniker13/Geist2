@@ -798,3 +798,18 @@ import Testing
     // The relation lands below the reset string's root position too.
     #expect(col.collationElements("f").last!.primary < rootE)
 }
+
+@Test func s35_relationLandsBetweenTheReservedSlotAndTheResetString() {
+    // Decision 0002: a `[before 1]` relation lands between the reserved
+    // slot (where the reset's elements are placed) and the reset string's
+    // root position — the ordering the placement exists to produce.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    let fPrimary = col.collationElements("f").last!.primary
+    let rootE = TailoredCollator(rules: try! parseTailoringRules("")).collationElements("e").last!.primary
+    // slot < f < rootE: the relation is above the reserved slot and below
+    // the reset string's root position.
+    #expect(slot < fPrimary)
+    #expect(fPrimary < rootE)
+}
