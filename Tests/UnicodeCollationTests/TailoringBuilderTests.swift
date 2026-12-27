@@ -666,3 +666,15 @@ import Testing
     #expect(col.usedPrimaries.contains(eSlot))
     #expect(col.nextReservedSlot(for: col.nfd([0x65])) == eSlot - 1)
 }
+
+@Test func s35_perChainAndPerKeyRecordsAgree() {
+    // Decision 0002: the per-chain record (reservedPlacement) and the
+    // per-key record (reservedSlots) describe the same reserved position
+    // after a `[before N]` placement.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let chain = col.reservedPlacement!
+    let key = col.reservedSlots[col.nfd([0x65])]!.first!
+    #expect(chain.level == key.level)
+    #expect(chain.slot == key.slot)
+}
