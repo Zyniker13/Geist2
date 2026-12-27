@@ -755,3 +755,19 @@ import Testing
     // secondary set legitimately contains root common secondaries).
     #expect(!col.usedPrimaries.contains(99))
 }
+
+@Test func s35_reservePositionLevel2MarksTheSecondarySet() {
+    // Decision 0002: reservePosition at level 2 marks the secondary slot
+    // in usedSecondaries, so a later reservation lands strictly lower.
+    let set = try! parseTailoringRules("&a<w<x")
+    var col = TailoredCollator(rules: set)
+    // The secondary space is dense near 100 (root common secondaries);
+    // at 1000 the first free slot is 999.
+    let first = col.reservePosition(level: 2, below: 1000)
+    #expect(first == 999)
+    #expect(col.usedSecondaries.contains(999))
+    let second = col.reservePosition(level: 2, below: 1000)
+    #expect(second == 998)
+    // The tertiary set is untouched by a level-2 reservation.
+    #expect(!col.usedTertiaries.contains(999))
+}
