@@ -648,3 +648,21 @@ import Testing
     #expect(col.nextReservedSlot(for: col.nfd([0x65]), level: 1) == slot - 1)
     #expect(col.nextReservedSlot(for: col.nfd([0x65]), level: 3) == nil)
 }
+
+@Test func s35_twoLiveReservationsDoNotInterfere() {
+    // Decision 0002: two live `[before 1]` reservations on different reset
+    // keys keep independent positions; placing the second does not move or
+    // invalidate the first.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f &g<h<i &[before 1]i<j")
+    var col = TailoredCollator(rules: set)
+    let eSlot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    let iSlot = col.reservedSlots[col.nfd([0x69])]!.first!.slot
+    // Both records are live and independent.
+    #expect(col.nextReservedSlot(for: col.nfd([0x65])) == eSlot - 1)
+    #expect(col.nextReservedSlot(for: col.nfd([0x69])) == iSlot - 1)
+    // Reserving below the second key's slot does not touch the first's.
+    let below = col.reservePosition(level: 1, below: iSlot)
+    #expect(below != nil)
+    #expect(col.usedPrimaries.contains(eSlot))
+    #expect(col.nextReservedSlot(for: col.nfd([0x65])) == eSlot - 1)
+}
