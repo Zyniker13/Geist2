@@ -65,6 +65,22 @@ import Testing
     #expect(col.compare("m", "d") == .orderedAscending)
 }
 
+@Test func s35_chainedRuleInsertBetweenResetAndRelation() {
+    // The chained-rule insert-between blocks 1948/1997: `& a < b < c <
+    // d& a < m` — the second chain resets `a`, the FIRST chain's reset
+    // key, so `m` must land between `a` and `b`, not after `d`. The
+    // second chain builds on the reset's looked-up position (the
+    // insert-between exception), and the clamp's collision scan (gated
+    // on the exception firing) renumbers when `m`'s increment lands on
+    // `b`'s slot.
+    let set = try! parseTailoringRules("& a < b < c < d& a < m")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("a", "m") == .orderedAscending)
+    #expect(col.compare("m", "b") == .orderedAscending)
+    #expect(col.compare("b", "c") == .orderedAscending)
+    #expect(col.compare("c", "d") == .orderedAscending)
+}
+
 @Test func s35_quaternaryAfterPlacesRelationAfterReset() {
     // `& a <<<< b` maps b after a at the fourth level. Per UTS #35
     // part 5 ("Orderings"), the operator targets the reset's CE: b

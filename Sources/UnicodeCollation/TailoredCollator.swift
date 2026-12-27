@@ -303,6 +303,13 @@ public struct TailoredCollator: Sendable {
     /// check fires only when this key is in `relationKeysAssigned`.
     var currentChainReset: [UInt32]?
 
+    /// true when the current chain fired the insert-between exception (a
+    /// plain chain that resets its own previous reset key and builds on
+    /// the reset's looked-up position); the clamp's O(table) collision
+    /// scan is gated on it (blocks 1926/1948/1997), so the scan stays off
+    /// the dense-locale hot path.
+    var collisionScanEnabled: Bool = false
+
     /// The sort key of a string under this tailoring.
     public func sortKey(_ string: String, strength: Strength = .tertiary) -> [UInt8] {
         buildSortKey(from: collationElements(string), string: string,

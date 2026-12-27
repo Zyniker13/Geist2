@@ -202,6 +202,19 @@ extension TailoredCollator {
             // renumber off the dense-locale hot path (those increments do
             // not reset a previous relation's key).
             renumberAbove(weight, level: level)
+        } else if collisionScanEnabled && weight != 0
+                    && isWeightTaken(weight, level: level, quad: quad) {
+            // A plain chain that resets the PREVIOUS chain's RESET key
+            // (the chained-rule insert-between blocks 1926/1948/1997: `&
+            // a < b < c < d& a < m` increments a's 9349 to 9350, where b
+            // — the earlier chain's first relation — already sits). The
+            // sorted level index is stale here (built lazily, not updated
+            // per assign), so nextWeightAbove cannot see the equal weight;
+            // scan the working table for a same-combination occupant and
+            // renumber. The scan is O(table) but gated to these rare
+            // chains (collisionScanEnabled), so it stays off the
+            // dense-locale hot path.
+            renumberAbove(weight, level: level)
         }
     }
 

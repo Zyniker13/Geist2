@@ -31,12 +31,23 @@ extension TailoredCollator {
         for command in chain.commands {
             if let lp = parseLogicalPosition(command) { chainLogicalPosition = lp }
         }
+        // Reset the collision-scan gate for this chain; the insert-between
+        // exception (in resetElements) or the plain same-reset default
+        // below may enable it. Must run BEFORE resetElements, which sets
+        // the gate when the exception fires.
+        collisionScanEnabled = false
         // The reset position maps to the current collation elements.
         var current = resetElements(chain)
         // The current chain's reset key (NFD), for the clamp's chained-rule
         // collision check (fires only when the chain resets a key an
         // earlier chain assigned as a relation).
         currentChainReset = nfd(chain.reset)
+        // The insert-between exception (in resetElements) enables the
+        // collision scan when it fires (the plain chain builds on the
+        // reset's looked-up position). No plain-same-reset default: the
+        // scan is O(table), so it fires only for the rare chains that
+        // actually need it (blocks 1926/1948/1997), staying off the
+        // dense-locale hot path.
         var lastAssigned: [WeightQuad]?
         for relation in chain.relations {
             if relation.starred {
@@ -157,6 +168,33 @@ extension TailoredCollator {
             // the reset string would move the second relation above the
             // first (blocks 442/462/482/492). The `[before N]` placement
             // below applies only to the first chain on a reset key.
+            //
+            // EXCEPTION (the chained-rule insert-between blocks
+            // 1926/1948/1997): a PLAIN chain (no `[before N]`) that
+            // resets the same key as the previous chain's RESET (not one
+            // of its relations) must increment from the RESET's own
+            // position, not the previous chain's final elements — `& a <
+            // b < c < d& a < m` places `m` between `a` and `b`, not after
+            // `d`. Build on the reset's looked-up position instead.
+            var chainHasBefore = false
+            for command in chain.commands where command.hasPrefix("before ") {
+                chainHasBefore = true
+            }
+            if !chainHasBefore && last.key == chain.reset {
+                let looked = lookup(chain.reset)
+                if !looked.isEmpty {
+                    // The insert-between exception fired: this plain chain
+                    // builds on the RESET's looked-up position, so its
+                    // increment can collide with an earlier chain's
+                    // relation. Enable the clamp's collision scan for this
+                    // chain only (rarer than "plain same-reset chain", so
+                    // the O(table) scan stays off the dense-locale hot
+                    // path — locale tailorings with plain same-reset chains
+                    // but no insert-between exception do not enable it).
+                    collisionScanEnabled = true
+                    return looked
+                }
+            }
             return last.elements
         }
         guard let level = beforeLevel else { return elements }
