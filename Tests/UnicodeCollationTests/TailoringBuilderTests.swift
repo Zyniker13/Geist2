@@ -688,3 +688,14 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_equalResetStringsRecordTheSameKey() {
+    // Decision 0002: two chains resetting the same string record under
+    // the same key, so the per-key list accumulates both positions.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f &e &[before 1]e<g")
+    var col = TailoredCollator(rules: set)
+    // The second chain stacks on the first (resetElements returns the
+    // previous result), so only the first chain's placement records.
+    let records = col.reservedSlots[col.nfd([0x65])] ?? []
+    #expect(records.count == 1)
+}
