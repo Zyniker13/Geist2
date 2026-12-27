@@ -326,6 +326,14 @@ extension TailoredCollator {
         // inserting into a dense weight space.
         let resetPrimary = quad.primary
         if let near = nearbyFreePrimaryBelow(resetPrimary) {
+            // Reserve the near slot so a following stacked chain on the
+            // same reset key cannot place into it (decision 0002, step 3).
+            // The reset lands exactly here, so marking it taken is honest;
+            // the next reservation lands one slot lower. The dense path
+            // below does NOT reserve: there the reset's slot is
+            // `resetPrimary` itself and the relation increments above it,
+            // and reserving would block legitimate placements.
+            _ = reservePosition(level: 1, below: near &+ 1)
             quad.primary = near
             var result = Array(elements[0...index])
             result[result.count - 1] = quad
