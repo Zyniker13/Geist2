@@ -422,3 +422,14 @@ import Testing
     #expect(col.collationElements("g").last!.primary == slot)
     #expect(col.reservePosition(level: 1, below: slot) == slot - 1)
 }
+
+@Test func s35_densePlacementLeavesNoReservedRecord() {
+    // Decision 0002 step 3: the dense path renumbers instead of reserving
+    // (a reservation there would block the relation's own increment, the
+    // two-slot renumber being what makes 1917/1936 and 2257-2281 pass),
+    // so a dense placement records no reserved slot.
+    let set = try! parseTailoringRules("&a<w<x &[before 1]x<y")
+    var col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
