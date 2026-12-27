@@ -579,3 +579,13 @@ import Testing
     // Unfiltered picks the lowest overall (the level-3 record).
     #expect(col.nextReservedSlot(for: col.nfd([0x65])) == slot &- 6)
 }
+
+@Test func s35_before2DensePathRecordsNothing() {
+    // Decision 0002: the level-2 secondary window is dense in every rule
+    // set probed, so `[before 2]` always takes the renumber branch, which
+    // records nothing (the record belongs to the near path's reservation).
+    let set = try! parseTailoringRules("&a<w<<x &[before 2]x<<y")
+    var col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
