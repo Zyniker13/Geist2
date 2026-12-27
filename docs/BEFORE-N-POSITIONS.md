@@ -199,6 +199,19 @@ levels 2/3 without the O(table) renumber that is measured
 performance-blocked for the dense locales. Grouped with the
 collision-renumber group's blocker; do not re-try a placement-only fix.
 
+**Collision-scan gate for the cluster (2026-12-27, REVERTED — neutral):**
+enabled the existing O(table) `collisionScanEnabled` scan for chains
+carrying both `[before N]` and a logical position, on the theory that the
+cluster's increments land on taken slots and the scan would renumber them
+into free slots. MEASURED: regression-free (rules 104 passed, 36 expected,
+0 unexpected; locale 29/5/0) but removes NO expected-failure lines — the
+scan does not fire, because the cluster's increments do not hit the
+`isWeightTaken` same-combination condition the scan checks (the boundary
+CE's increments land on slots the scan does not see as taken for that
+combination). A neutral change is reverted per the goal's rule. REVERTED
+to `d95d5c5`. The cluster needs the gap-aware increment itself (skip taken
+slots at increment time), not the post-hoc collision scan.
+
 Two experiments were tried and REVERTED (both measured, not guessed):
 
 - **Recording the dense placement** (`placeBefore`'s level-1 dense path):
