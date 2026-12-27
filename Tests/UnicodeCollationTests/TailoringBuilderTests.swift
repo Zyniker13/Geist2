@@ -1208,3 +1208,13 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForABeforeWithUpperCaseCommand() {
+    // Decision 0002: `[BEFORE 1]` is not a valid placement command (the
+    // command match is case-sensitive, lowercase "before "), so it
+    // records no reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d &[BEFORE 1]e<f")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
