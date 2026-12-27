@@ -828,3 +828,17 @@ import Testing
     let rootE = TailoredCollator(rules: try! parseTailoringRules("")).collationElements("e").last!.primary
     #expect(col.collationElements("e").last!.primary == rootE)
 }
+
+@Test func s35_reservedSlotIsThePlacedPositionNotTheRoot() {
+    // Decision 0002: the reserved slot is the PLACED position (where the
+    // reset's elements land), not the reset string's root primary — the
+    // distinction the position model rests on.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    let rootE = TailoredCollator(rules: try! parseTailoringRules("")).collationElements("e").last!.primary
+    // The slot is strictly below the root position (it is a placed slot).
+    #expect(slot < rootE)
+    // And the relation lands one slot above the placed position.
+    #expect(col.collationElements("f").last!.primary == slot &+ 1)
+}
