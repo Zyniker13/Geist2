@@ -918,3 +918,15 @@ import Testing
     #expect(col.usedPrimaries.contains(slot &+ 1))
     #expect(col.collationElements("f").last!.primary == slot &+ 1)
 }
+
+@Test func s35_reservedSlotIsBelowEveryPrecedingTailoredWeight() {
+    // Decision 0002: the reserved slot is below every primary the
+    // preceding chains assigned (a<b<c<d), so the reset moves before all
+    // of them at the primary level.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    for s in ["a", "b", "c", "d"] {
+        #expect(col.collationElements(s).last!.primary < slot)
+    }
+}
