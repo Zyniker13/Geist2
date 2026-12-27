@@ -740,3 +740,18 @@ import Testing
     #expect(col.nextReservedSlot(for: col.nfd([0x65])) == slot - 1)
     #expect(col.usedPrimaries.contains(slot))
 }
+
+@Test func s35_reservePositionLevel3MarksTheTertiarySet() {
+    // Decision 0002: reservePosition at level 3 marks the tertiary slot
+    // in usedTertiaries, so a later reservation lands strictly lower.
+    let set = try! parseTailoringRules("&a<w<x")
+    var col = TailoredCollator(rules: set)
+    let first = col.reservePosition(level: 3, below: 100)
+    #expect(first == 99)
+    #expect(col.usedTertiaries.contains(99))
+    let second = col.reservePosition(level: 3, below: 100)
+    #expect(second == 98)
+    // The primary set is untouched by a level-3 reservation (the
+    // secondary set legitimately contains root common secondaries).
+    #expect(!col.usedPrimaries.contains(99))
+}
