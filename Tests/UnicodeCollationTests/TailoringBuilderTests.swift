@@ -868,3 +868,14 @@ import Testing
     #expect(col.usedPrimaries.contains(eSlot))
     #expect(col.usedPrimaries.contains(iSlot))
 }
+
+@Test func s35_reservedSlotIsRecordedOncePerPlacement() {
+    // Decision 0002: each `[before 1]` placement records exactly one
+    // reserved position under its reset key — the per-key list holds one
+    // entry per placement, not duplicates.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    let records = col.reservedSlots[col.nfd([0x65])] ?? []
+    #expect(records.count == 1)
+    #expect(Set(records.map { $0.slot }).count == records.count)
+}
