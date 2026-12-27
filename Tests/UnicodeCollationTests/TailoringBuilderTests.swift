@@ -1017,3 +1017,13 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForASuppressContractionsCommand() {
+    // Decision 0002: a `[suppressContractions]` command turns off named
+    // contractions; it is not a `[before N]` placement, so it records no
+    // reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d &[suppressContractions]")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
