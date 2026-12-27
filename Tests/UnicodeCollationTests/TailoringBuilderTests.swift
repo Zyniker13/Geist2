@@ -942,3 +942,17 @@ import Testing
     #expect(col.compare("f", "e", strength: .primary) == .orderedAscending)
     #expect(col.compare("a", "f", strength: .primary) == .orderedAscending)
 }
+
+@Test func s35_reservedSlotIsAboveTheChainBelowTheReset() {
+    // Decision 0002: the reserved slot is above the weights the chains
+    // BEFORE the `[before 1]` chain assigned in the same window (the
+    // scan stops at the highest free pair, not above every tailored
+    // weight — the preceding a<b<c<d are below it).
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // d (the last preceding relation) is below the reserved slot.
+    #expect(col.collationElements("d").last!.primary < slot)
+    // a is below the reserved slot too.
+    #expect(col.collationElements("a").last!.primary < slot)
+}
