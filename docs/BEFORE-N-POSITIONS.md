@@ -132,6 +132,17 @@ the stacked relation between the reserved slot and the first relation, or
 renumber. REVERTED to `1e91b0d`. Do not re-try placing the stacked
 relation AT the next reserved slot.
 
+**Consumed-position variant 2 (2026-12-27, REVERTED — neutral):** the
+corrected direction — place the stacked relation ABOVE the reserved slot
+(one above the first chain's relation) instead of at the next slot below.
+MEASURED: regression-free (rules 104 passed, 36 expected, 0 unexpected;
+locale 29/5/0; settings 49/0/0) but removes NO expected-failure lines —
+the target blocks 442/452/462/482/492 already pass without it. A neutral
+change is reverted per the goal's rule (a commit must remove expected-
+failure lines or be a recorded revert). REVERTED to `72239a9`. The
+consumed-position design is complete as a measurement: neither placement
+direction (at the next slot, above the reserved slot) changes the gate.
+
 Two experiments were tried and REVERTED (both measured, not guessed):
 
 - **Recording the dense placement** (`placeBefore`'s level-1 dense path):
