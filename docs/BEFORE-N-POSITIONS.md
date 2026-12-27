@@ -173,6 +173,19 @@ consult `beforeLevel` before returning the boundary. Do not re-try the
 reserved-position placement for this cluster; the boundary CE is the anchor,
 not a reserved slot.
 
+**Correction (2026-12-27, probe):** the recorded fix (route the boundary
+through `placeBefore([boundary], level:)`) is a NO-OP. The boundary CE for
+`[first primary ignorable]` is `(0/33/2)` — already ignorable at primary, so
+`placeBefore` finds no primary to move and returns it unchanged; u/v land at
+S32/S33 and `v < ̲` is `orderedSame` (v S33 == ̲ S33). The `[before 2]` needs
+to place the reset BELOW the boundary's secondary (S33), but the boundary is
+a single ignorable CE with no primary, and `placeBefore`'s level-2 branch
+requires `quad.primary > 0`. The cluster needs the logical-position branch to
+place the reset relative to the boundary's SECONDARY (or the lowest secondary
+CE), not to route the boundary through the primary-moving `placeBefore`. This
+is a distinct fix from both the reserved-position work and the recorded
+`placeBefore` routing; do not re-try either.
+
 Two experiments were tried and REVERTED (both measured, not guessed):
 
 - **Recording the dense placement** (`placeBefore`'s level-1 dense path):
