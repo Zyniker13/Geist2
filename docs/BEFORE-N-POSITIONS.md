@@ -155,6 +155,24 @@ The dense path's reservation is safe (the reset's slot is reserved, the
 increment slot stays free) but changes no gate; it is kept as a documented
 option, not landed.
 
+**`[before N]` + logical-position cluster root cause (2026-12-27, probe):**
+blocks 516/543/568/584/603/971/1033/1067/1090/1105/1122/1136/1147 carry a
+chain with BOTH `[before N]` and a `[first/last <level> ignorable]` logical
+position (e.g. `&[before 2][first primary ignorable]<<u<<v`). In
+`resetElements`, the logical-position branch (which returns the boundary CE)
+runs BEFORE the `guard let level = beforeLevel` placement, so the `[before N]`
+is silently DROPPED: the reset lands AT the boundary instead of being placed
+relative to it. Block 516 expects `u < v < ̲ < ̈ < y < z` (the `[before 2]`
+reset between the secondary CE boundary and the lowest secondary CE ̲ at
+S33), but u/v land at S34/S35 ABOVE ̲ (S33) because the boundary wins. The
+fix is to place the reset relative to the boundary when both commands are
+present — the `[before N]` moves the reset below the boundary CE at level N,
+not to it. This is a distinct fix from the reserved-position work (the
+boundary CE is not a reserved slot); it needs the logical-position branch to
+consult `beforeLevel` before returning the boundary. Do not re-try the
+reserved-position placement for this cluster; the boundary CE is the anchor,
+not a reserved slot.
+
 Two experiments were tried and REVERTED (both measured, not guessed):
 
 - **Recording the dense placement** (`placeBefore`'s level-1 dense path):
