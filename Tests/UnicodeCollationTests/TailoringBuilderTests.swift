@@ -379,3 +379,12 @@ import Testing
     // next reservation.
     #expect(col.reservePosition(level: 1, below: slot) == slot - 1)
 }
+
+@Test func s35_plainChainClearsTheReservedSlotRecord() {
+    // Decision 0002: the reserved-slot record reflects the chain that last
+    // placed a `[before N]` reset. A following plain chain (no `[before N]`)
+    // must clear it, so a stacked chain cannot consume a stale record.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f &g<h")
+    var col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+}

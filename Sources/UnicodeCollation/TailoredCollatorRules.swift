@@ -36,6 +36,11 @@ extension TailoredCollator {
         // below may enable it. Must run BEFORE resetElements, which sets
         // the gate when the exception fires.
         collisionScanEnabled = false
+        // A chain that does not place a `[before N]` reset must not leave
+        // a stale reserved-slot record for a stacked chain to consume
+        // (decision 0002): clear it before resetElements, which sets it
+        // when the chain's own placement reserves a slot.
+        reservedPlacement = nil
         // The reset position maps to the current collation elements.
         var current = resetElements(chain)
         // The current chain's reset key (NFD), for the clamp's chained-rule
