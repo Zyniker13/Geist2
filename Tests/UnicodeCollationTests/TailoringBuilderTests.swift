@@ -50,6 +50,21 @@ import Testing
     #expect(col2.compare("w", "x") == .orderedAscending)
 }
 
+@Test func s35_chainedRuleResetBuildsOnPreviousRelation() {
+    // The chained-rule blocks 1917/1948: `& a < b < c < d& c < m` — the
+    // second chain resets `c`, a relation the first chain assigned, and
+    // `m`'s increment (c's 9351 + 1 = 9352) lands on `d`'s slot. The
+    // clamp detects the equal-weight collision against the stored
+    // last-relation elements (the sorted level index is stale) and
+    // renumbers, so `m` lands between `c` and `d`.
+    let set = try! parseTailoringRules("& a < b < c < d& c < m")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("a", "b") == .orderedAscending)
+    #expect(col.compare("b", "c") == .orderedAscending)
+    #expect(col.compare("c", "m") == .orderedAscending)
+    #expect(col.compare("m", "d") == .orderedAscending)
+}
+
 @Test func s35_quaternaryAfterPlacesRelationAfterReset() {
     // `& a <<<< b` maps b after a at the fourth level. Per UTS #35
     // part 5 ("Orderings"), the operator targets the reset's CE: b

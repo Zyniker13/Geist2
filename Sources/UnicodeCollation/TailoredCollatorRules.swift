@@ -33,6 +33,10 @@ extension TailoredCollator {
         }
         // The reset position maps to the current collation elements.
         var current = resetElements(chain)
+        // The current chain's reset key (NFD), for the clamp's chained-rule
+        // collision check (fires only when the chain resets a key an
+        // earlier chain assigned as a relation).
+        currentChainReset = nfd(chain.reset)
         var lastAssigned: [WeightQuad]?
         for relation in chain.relations {
             if relation.starred {
@@ -81,6 +85,21 @@ extension TailoredCollator {
             } else if !chain.reset.isEmpty {
                 lastRelation = (key: chain.reset, elements: quad, logicalPosition: nil)
             }
+        }
+        // Remember the LAST RELATION's elements (not the chain's reset).
+        // The clamp reads them to know the relation's slot is taken, so an
+        // increment onto it renumbers instead of colliding (the chained-rule
+        // blocks 1917/1948: `& a < b < c < d& c < m` places `m` after `c`'s
+        // tailored position, where `d` already sits). Also record every
+        // relation key assigned, so the clamp's collision check fires only
+        // when a later chain RESETS one of these keys (a chain building on
+        // a previous chain's relation), not on the dense-locale hot path.
+        for relation in chain.relations where !relation.relation.isEmpty {
+            relationKeysAssigned.insert(nfd(relation.relation))
+        }
+        if let quad = lastAssigned, let lastRel = chain.relations.last,
+           !lastRel.relation.isEmpty {
+            lastRelationElements = quad
         }
     }
 

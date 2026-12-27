@@ -97,7 +97,6 @@
 # whitespace-free `&` separator.
 1926 chained rule after whitespace-free &
 1948 chained rule after whitespace-free &
-1988 chained rule after whitespace-free &
 1997 chained rule after whitespace-free &
 
 # --- M7 CLDR locale tailorings: unimplemented features ---

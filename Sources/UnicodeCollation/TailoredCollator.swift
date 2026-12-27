@@ -284,6 +284,25 @@ public struct TailoredCollator: Sendable {
     var lastRelation: (key: [UInt32], elements: [WeightQuad],
                        logicalPosition: (first: Bool, level: Int)?)?
 
+    /// The elements of the most recent RELATION assigned (not the chain's
+    /// reset). The clamp reads them to know the relation's slot is taken,
+    /// so an increment onto it renumbers instead of colliding (the
+    /// chained-rule blocks 1917/1948: `& a < b < c < d& c < m` places `m`
+    /// after `c`'s tailored position, where `d` already sits).
+    var lastRelationElements: [WeightQuad]?
+
+    /// The keys assigned as RELATIONS by earlier chains (NFD). The clamp's
+    /// chained-rule collision check fires only when the current chain
+    /// RESETS one of these keys (a chain building on a previous chain's
+    /// relation), keeping the O(table) renumber off the dense-locale hot
+    /// path, where increments never reset a previous relation's key.
+    var relationKeysAssigned: Set<[UInt32]> = []
+
+    /// The current chain's reset key (NFD), set by `apply` before the
+    /// chain's relations are applied. The clamp's chained-rule collision
+    /// check fires only when this key is in `relationKeysAssigned`.
+    var currentChainReset: [UInt32]?
+
     /// The sort key of a string under this tailoring.
     public func sortKey(_ string: String, strength: Strength = .tertiary) -> [UInt8] {
         buildSortKey(from: collationElements(string), string: string,

@@ -185,6 +185,23 @@ extension TailoredCollator {
                 // Collision in a dense window: renumber to make a slot.
                 renumberAbove(weight, level: level)
             }
+        } else if weight != 0
+                    && currentChainReset.map({ relationKeysAssigned.contains($0) }) == true
+                    && lastRelationElements?.contains(where: {
+                        $0.weight(atLevel: level) == weight
+                    }) == true {
+            // The current chain RESETS a key an earlier chain assigned as
+            // a relation, and the incremented weight equals the slot the
+            // most recent relation occupies (the chained-rule blocks
+            // 1917/1948: `& a < b < c < d& c < m` increments c's 9351 to
+            // 9352, where d — the relation chain 1 last assigned — already
+            // sits). The sorted level index is stale here (built lazily,
+            // not updated per assign), so nextWeightAbove cannot see the
+            // equal weight; comparing against the stored relation elements
+            // is O(1) and current. The reset-key gate keeps the O(table)
+            // renumber off the dense-locale hot path (those increments do
+            // not reset a previous relation's key).
+            renumberAbove(weight, level: level)
         }
     }
 
