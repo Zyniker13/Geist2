@@ -99,6 +99,24 @@ Two parts of the model are NOT wired, deliberately:
   the pinned test `s35_stackedBefore1ChainBuildsOnTheFirstResult` detects
   the change.
 
+**Measurement (2026-12-27, this session):** the goal's named target blocks
+442, 452, 462, 482, 492 ALREADY PASS — none is in `expected-failures.txt`
+(verified: the list holds only 472 among the `[before N]` blocks). The
+stacked-chain placement already produces the expected orderings for them
+(442: a < p < q < b; 452/462 at their expected strengths; 482: a < p < q < b;
+492 passes). The only `[before N]` block left in the gate is 472
+(`&[before 3]B<<<p` / `<<<q`, expected b < p < q < B), and its failure is a
+CASE-PAIR propagation issue, not a stacking/reserved-position one: the
+reset `B` is tailored (its elements move to the reserved slot 9375) but its
+case pair `b` stays at the root primary 9380, above the relations p/q
+(9375), so `b < p` is descending. A control with the reset `b` (lowercase)
+fails identically, confirming it is not the uppercase reset. The case-pair
+delta-move was already tried and REVERTED (it broke Albanian 1548, where
+`d` must stay ABOVE `ç`); 472 and 1548 need OPPOSITE case-pair moves, and
+no working-table gate separates them — it is blocked on ICU ground truth
+(the local ICU 79 dylibs segfault). Do not re-try the case-pair move for
+472; it needs the per-tailoring case-pair semantics.
+
 Two experiments were tried and REVERTED (both measured, not guessed):
 
 - **Recording the dense placement** (`placeBefore`'s level-1 dense path):
