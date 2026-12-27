@@ -186,6 +186,19 @@ CE), not to route the boundary through the primary-moving `placeBefore`. This
 is a distinct fix from both the reserved-position work and the recorded
 `placeBefore` routing; do not re-try either.
 
+**Why a secondary-relative placement also fails (2026-12-27, probe):** the
+`<<` relations increment from the reset, so with the reset at S31 the
+relations land u=S32 (taken by the common secondary) and v=S33 (taken by
+̲, the lowest secondary CE) — `orderedSame`, not the expected
+u < v < ̲. The cluster needs ICU ticket 9362's GAP-AWARE semantics: the
+increment must skip taken slots (or renumber to open them), so u and v
+land in the two free slots between the reset and ̲. That is a feature of
+the operator algorithm (gap-aware increment), not a placement tweak of
+the reset; the builder's `increment`/`clamp` do not skip taken slots at
+levels 2/3 without the O(table) renumber that is measured
+performance-blocked for the dense locales. Grouped with the
+collision-renumber group's blocker; do not re-try a placement-only fix.
+
 Two experiments were tried and REVERTED (both measured, not guessed):
 
 - **Recording the dense placement** (`placeBefore`'s level-1 dense path):
