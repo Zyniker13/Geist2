@@ -55,3 +55,32 @@ The UCA, CLDR, and ICU oracles are authoritative when they disagree with the
 code. Where no ICU is runnable locally (the homebrew ICU 79 dylibs segfault on
 this macOS), the expected orderings in `Tests/Conformance/collationtest.txt` and
 the CLDR tailoring files in `Tests/Conformance/cldr-collation/` are the oracle.
+
+## Implementation status (2026-12-27)
+
+Step 3 is implemented and covered by tests:
+
+- `reservePosition(level:below:)` (`TailoredCollatorWeights.swift`): the
+  allocation primitive. Levels 1–3 only; refuses a zero weight; marks the
+  slot taken so a later reservation lands strictly lower.
+- `placeBefore`'s level-1 near path (`[before 1]` and `[before 3]`, which
+  share the primary path) and level-2 near path reserve the reset's slot
+  before landing. Tests: `s35_reservePositionBounds`,
+  `s35_before1ReservesItsPrimarySlot`, `s35_before2ReservesItsSecondarySlot`,
+  `s35_before3SharesTheLevel1PrimaryPath`.
+
+Two parts of the model are NOT wired, deliberately:
+
+- **The dense path does not reserve.** When the window below the reset is
+  dense, `placeBefore` renumbers twice (two freed slots: the reset takes the
+  lower, the relation's increment the upper). Reserving there would block the
+  relation's own increment from landing in the slot just below the reset —
+  the two-slot renumber is what makes 1917/1936 and 2257–2281 pass, and the
+  naive reservation regressed 971/1917/1936. A dense-path reservation needs a
+  design that reserves the reset's slot AND leaves the increment's slot free.
+- **Stacked chains do not yet consume reserved positions.** The second chain
+  on the same reset key still stacks via `lastRelation`; every re-place
+  variant tried (reserved-position anchor, relation-weight anchor, per-rule
+  slot below the previous relation, `beforeLevel` re-place) regressed
+  442/452/462/482/492. The next slot of the reserved position must be
+  allocated at rule-build time, not chosen at placement time.
