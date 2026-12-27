@@ -400,11 +400,11 @@ import Testing
     #expect(col.reservedPlacement == nil)
     // ...but the reserved position for e is still recorded under its key.
     #expect(col.reservedSlots.count == 1)
-    let eRecord = col.reservedSlots[col.nfd([0x65])]
-    #expect(eRecord?.level == 1)
+    let eRecord = col.reservedSlots[col.nfd([0x65])]!.first!
+    #expect(eRecord.level == 1)
     // The recorded slot is free-below for a stacked chain's next
     // reservation.
-    let slot = eRecord!.slot
+    let slot = eRecord.slot
     #expect(col.reservePosition(level: 1, below: slot) == slot - 1)
 }
 
