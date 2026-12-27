@@ -77,7 +77,28 @@
 
 ## Needs the Maintainer
 
-- Nothing until M10 is done.
+- **M10 remaining 41 expected-failure lines need one of two things I cannot
+  supply here** (recorded 2026-12-27; the decision-0002 reserved-position
+  work is complete and measured — see `docs/BEFORE-N-POSITIONS.md`):
+  1. **ICU ground truth** for the case-pair propagation group (block 472
+     and locale 1525). The local ICU 79 dylibs segfault, and 472 and the
+     Albanian block 1548 need OPPOSITE case-pair moves that no
+     working-table gate separates. Needs an ICU run I cannot do on this
+     machine, or a documented per-tailoring case-pair rule.
+  2. **A judgment call on scope.** The remaining groups are each a feature
+     the builder does not have, not a bug: caseFirst/caseLevel (needs the
+     M7 CLDR case weights), locale collation keywords kv/kn/kf/kc (needs a
+     variable top and numeric ordering threaded through the tailored path),
+     script reordering (needs `[reorder]`), Hangul/Jamo (needs syllable
+     decomposition in the tailored matching path), discontiguous
+     contractions across a prefix (needs the partial-match backout to
+     extend across a prefix), alternate=shifted/maxVariable, and the
+     collision-renumber group (measured performance-blocked: O(table) per
+     fire, hangs the dense-locale harness). M10's "Done when"
+     (`expected-failures.txt` empty, then tag v0.2.0) is not reachable
+     without building these features. Tell me to build them (largest
+     first) and I will, or to scope v0.2.0 to the passing surface and tag.
+- Nothing else.
 
 ## Log
 
