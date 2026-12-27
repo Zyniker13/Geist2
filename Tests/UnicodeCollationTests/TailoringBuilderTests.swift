@@ -956,3 +956,14 @@ import Testing
     // a is below the reserved slot too.
     #expect(col.collationElements("a").last!.primary < slot)
 }
+
+@Test func s35_reservedSlotIsRecordedForTheResetKeyNotTheRelation() {
+    // Decision 0002: the reserved slot is recorded under the chain's RESET
+    // key, not its relation's — a stacked chain looks up the reset key.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    // The record is under e's key.
+    #expect(col.reservedSlots[col.nfd([0x65])] != nil)
+    // And NOT under f's (the relation's) key.
+    #expect(col.reservedSlots[col.nfd([0x66])] == nil)
+}
