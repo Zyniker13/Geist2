@@ -717,3 +717,15 @@ import Testing
     // Only the first chain recorded.
     #expect((col.reservedSlots[col.nfd([0x65])] ?? []).count == 1)
 }
+
+@Test func s35_stackedBefore1ChainRelationsStayOrdered() {
+    // Decision 0002 (current behaviour, pinned): a stacked `[before 1]`
+    // chain's relation sorts after the first chain's relation (f < g),
+    // both below the reset string's root position. The consumed-position
+    // design must preserve this ordering.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f &e &[before 1]e<g")
+    let col = TailoredCollator(rules: set)
+    #expect(col.compare("f", "g", strength: .primary) == .orderedAscending)
+    #expect(col.compare("f", "e", strength: .primary) == .orderedAscending)
+    #expect(col.compare("g", "e", strength: .primary) == .orderedAscending)
+}
