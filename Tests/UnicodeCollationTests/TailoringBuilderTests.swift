@@ -547,3 +547,18 @@ import Testing
     // The recorded slot is still taken (never re-issued).
     #expect(col.usedPrimaries.contains(slot))
 }
+
+@Test func s35_nextReservedSlotIsLevelAware() {
+    // Decision 0002: the accessor filters by level when asked, so a
+    // stacked chain extending at one level does not pick a slot recorded
+    // at another level.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // The record is at level 1: the level-1 accessor finds it, the
+    // level-2 accessor does not.
+    #expect(col.nextReservedSlot(for: col.nfd([0x65]), level: 1) == slot - 1)
+    #expect(col.nextReservedSlot(for: col.nfd([0x65]), level: 2) == nil)
+    // Without a level, any record counts.
+    #expect(col.nextReservedSlot(for: col.nfd([0x65])) == slot - 1)
+}

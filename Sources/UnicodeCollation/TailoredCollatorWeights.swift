@@ -97,12 +97,15 @@ extension TailoredCollator {
     /// The next free slot of the reserved position for `key`: the lowest
     /// recorded slot for that key minus one, which is where a stacked
     /// chain on the same reset key places (decision 0002: a stacked chain
-    /// places into the next slot of the same reserved position). Nil when
-    /// the key has no recorded reserved position, or no slot exists below
-    /// it.
-    func nextReservedSlot(for key: [UInt32]) -> UInt16? {
-        guard let records = reservedSlots[key],
-              let lowest = records.map(\.slot).min(),
+    /// places into the next slot of the same reserved position). When
+    /// `level` is given, only records at that level count (a stacked
+    /// chain extending at a specific level must not pick a slot recorded
+    /// at another level). Nil when the key has no matching recorded
+    /// position, or no slot exists below it.
+    func nextReservedSlot(for key: [UInt32], level: Int? = nil) -> UInt16? {
+        guard let records = reservedSlots[key] else { return nil }
+        let matching = level.map { l in records.filter { $0.level == l } } ?? records
+        guard let lowest = matching.map(\.slot).min(),
               lowest > 1 else { return nil }
         return lowest &- 1
     }
