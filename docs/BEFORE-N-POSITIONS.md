@@ -143,6 +143,18 @@ failure lines or be a recorded revert). REVERTED to `72239a9`. The
 consumed-position design is complete as a measurement: neither placement
 direction (at the next slot, above the reserved slot) changes the gate.
 
+**Dense-path reservation variant (2026-12-27, REVERTED — neutral):** the
+dense path reserves the reset's slot only (`usedPrimaries.insert
+(resetPrimary)` + `reservedPlacement = (level: 1, slot: resetPrimary)`),
+leaving resetPrimary+1 free for the relation's increment so the two-slot
+renumber's behaviour is unchanged. MEASURED: regression-free (rules 104
+passed, 36 expected, 0 unexpected; locale 29/5/0) but removes NO
+expected-failure lines — the target blocks already pass without it. A
+neutral change is reverted per the goal's rule. REVERTED to `4596e76`.
+The dense path's reservation is safe (the reset's slot is reserved, the
+increment slot stays free) but changes no gate; it is kept as a documented
+option, not landed.
+
 Two experiments were tried and REVERTED (both measured, not guessed):
 
 - **Recording the dense placement** (`placeBefore`'s level-1 dense path):
