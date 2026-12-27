@@ -903,3 +903,18 @@ import Testing
     // The window is 64 (nearbyFreePrimaryBelow's default).
     #expect(rootE &- slot <= 64)
 }
+
+@Test func s35_reservedSlotLeavesTheRelationSlotFree() {
+    // Decision 0002: the reserved slot leaves the slot above it free for
+    // the relation's increment — the pair scan guarantees a gap of at
+    // least two integers below the reset string.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // The relation (f) landed one slot above the reserved slot, so the
+    // pair (slot, slot+1) was free before the placement and both are
+    // taken after it.
+    #expect(col.usedPrimaries.contains(slot))
+    #expect(col.usedPrimaries.contains(slot &+ 1))
+    #expect(col.collationElements("f").last!.primary == slot &+ 1)
+}
