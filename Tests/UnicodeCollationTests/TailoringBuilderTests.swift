@@ -891,3 +891,15 @@ import Testing
     #expect(slot != rootE)
     #expect(slot < rootE)
 }
+
+@Test func s35_reservedSlotIsWithinTheScanWindow() {
+    // Decision 0002: the reserved slot is within the small scan window
+    // below the reset string (nearbyFreePrimaryBelow's window), so a
+    // `[before 1]` placement never parks the reset at a distant weight.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    let rootE = TailoredCollator(rules: try! parseTailoringRules("")).collationElements("e").last!.primary
+    // The window is 64 (nearbyFreePrimaryBelow's default).
+    #expect(rootE &- slot <= 64)
+}
