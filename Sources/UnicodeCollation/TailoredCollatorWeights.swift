@@ -94,6 +94,19 @@ extension TailoredCollator {
         return nil
     }
 
+    /// The next free slot of the reserved position for `key`: the lowest
+    /// recorded slot for that key minus one, which is where a stacked
+    /// chain on the same reset key places (decision 0002: a stacked chain
+    /// places into the next slot of the same reserved position). Nil when
+    /// the key has no recorded reserved position, or no slot exists below
+    /// it.
+    func nextReservedSlot(for key: [UInt32]) -> UInt16? {
+        guard let records = reservedSlots[key],
+              let lowest = records.map(\.slot).min(),
+              lowest > 1 else { return nil }
+        return lowest &- 1
+    }
+
     /// true when `weight` at `level` is already used by some element with
     /// the same combination of higher-level weights as `quad`.
     func isWeightTaken(_ weight: UInt16, level: Int, quad: WeightQuad) -> Bool {

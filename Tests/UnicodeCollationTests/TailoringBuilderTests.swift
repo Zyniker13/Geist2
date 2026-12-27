@@ -475,3 +475,15 @@ import Testing
     // The next reservation still lands strictly below the reserved slot.
     #expect(col.reservePosition(level: 1, below: slot) == slot - 1)
 }
+
+@Test func s35_nextReservedSlotFindsTheStackedChainSlot() {
+    // Decision 0002: a stacked chain on the same reset key places into
+    // the next slot of the reserved position — one below the lowest
+    // recorded slot for that key.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    #expect(col.nextReservedSlot(for: col.nfd([0x65])) == slot - 1)
+    // A key with no recorded reserved position has no next slot.
+    #expect(col.nextReservedSlot(for: col.nfd([0x7A])) == nil)
+}
