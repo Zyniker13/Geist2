@@ -460,3 +460,18 @@ import Testing
     col.renumberAbove(slot, level: 1)
     #expect(col.reservedSlots[col.nfd([0x65])] == nil)
 }
+
+@Test func s35_reservedSlotSurvivesALaterAssign() {
+    // Decision 0002: a reserved slot is marked taken in the used-weight
+    // set, so a later assign that lands on the same weight cannot reuse
+    // it — the reservation survives unrelated assignments.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // Assigning a new string whose elements land near the slot does not
+    // free or move the reserved slot.
+    col.assign([0x7A], to: [WeightQuad(slot, 0x0020, 0x0002)])
+    #expect(col.usedPrimaries.contains(slot))
+    // The next reservation still lands strictly below the reserved slot.
+    #expect(col.reservePosition(level: 1, below: slot) == slot - 1)
+}
