@@ -636,3 +636,15 @@ import Testing
     #expect(records.first?.level == 2)
     #expect(records.first?.slot == slot &- 20)
 }
+
+@Test func s35_before3RecordsAtLevel1NotLevel3() {
+    // Decision 0002: `[before 3]` moves the primary (the shared level-1
+    // near path), so its record is at level 1 — a level-3 accessor does
+    // not find it, and the level-1 accessor does.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 3]e<<<g")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    #expect(col.reservedSlots[col.nfd([0x65])]!.first!.level == 1)
+    #expect(col.nextReservedSlot(for: col.nfd([0x65]), level: 1) == slot - 1)
+    #expect(col.nextReservedSlot(for: col.nfd([0x65]), level: 3) == nil)
+}
