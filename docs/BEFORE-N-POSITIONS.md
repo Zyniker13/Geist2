@@ -90,5 +90,6 @@ Two parts of the model are NOT wired, deliberately:
   442/452/462/482/492. The next slot of the reserved position must be
   allocated at rule-build time, not chosen at placement time. The build-time
   record now exists: `placeBefore`'s near paths record the reserved slot in
-  `reservedPlacement` (`62b8ee3`), so a stacked chain has the position to
+  `reservedPlacement` (`62b8ee3`), kept per reset key in `reservedSlots` as
+  a list per key (`dec3cfb`), so a stacked chain has the position to
   extend — consuming it is the remaining step.
