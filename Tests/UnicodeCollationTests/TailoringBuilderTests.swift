@@ -619,3 +619,20 @@ import Testing
     #expect(col.reservedSlots.isEmpty)
     #expect(col.nextReservedSlot(for: col.nfd([0x65])) == nil)
 }
+
+@Test func s35_renumberAtOneLevelLeavesOtherLevelsRecords() {
+    // Decision 0002: the invalidation filters records by slot only, so a
+    // renumber at one level leaves records at other levels whose slots
+    // are strictly below the shift point untouched.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // A level-2 record far below the shift point survives a level-1
+    // renumber at the shift point.
+    col.reservedSlots[col.nfd([0x65])]!.append((level: 2, slot: slot &- 20))
+    col.renumberAbove(slot, level: 1)
+    let records = col.reservedSlots[col.nfd([0x65])] ?? []
+    #expect(records.count == 1)
+    #expect(records.first?.level == 2)
+    #expect(records.first?.slot == slot &- 20)
+}
