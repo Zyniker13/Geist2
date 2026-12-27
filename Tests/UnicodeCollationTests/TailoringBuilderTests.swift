@@ -499,3 +499,18 @@ import Testing
     col.renumberAbove(slot, level: 1)
     #expect(col.nextReservedSlot(for: col.nfd([0x65])) == nil)
 }
+
+@Test func s35_nextReservedSlotReturnsNilAtTheMinimum() {
+    // Decision 0002: the stacked-chain slot accessor refuses a slot below
+    // the minimum weight (there is none), matching reservePosition's
+    // bound.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    // Record the minimum slot under a key and check the accessor refuses:
+    // slot 1 has nothing below it.
+    col.reservedSlots[[0x65]] = [(level: 1, slot: 1)]
+    #expect(col.nextReservedSlot(for: [0x65]) == nil)
+    // Slot 2's next slot is 1.
+    col.reservedSlots[[0x65]] = [(level: 1, slot: 2)]
+    #expect(col.nextReservedSlot(for: [0x65]) == 1)
+}
