@@ -784,3 +784,17 @@ import Testing
     #expect(col.reservePosition(level: 1, below: 200) == 197)
     #expect(col.reservePosition(level: 1, below: 200) == 196)
 }
+
+@Test func s35_reservedSlotIsBelowTheResetStringsRootPrimary() {
+    // Decision 0002: a `[before 1]` placement reserves a slot strictly
+    // below the reset string's root primary, so the reset moves before
+    // the reset string at the primary level.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // e's root primary (before the tailoring) is above the reserved slot.
+    let rootE = TailoredCollator(rules: try! parseTailoringRules("")).collationElements("e").last!.primary
+    #expect(slot < rootE)
+    // The relation lands below the reset string's root position too.
+    #expect(col.collationElements("f").last!.primary < rootE)
+}
