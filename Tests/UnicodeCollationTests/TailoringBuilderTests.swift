@@ -310,3 +310,21 @@ import Testing
     #expect(second != nil)
     #expect(second! < first!)
 }
+
+@Test func s35_before1ReservesItsPrimarySlot() {
+    // Decision 0002 step 3: a `[before 1]` placement reserves the reset's
+    // primary slot (placeBefore's level-1 near path), so a following
+    // reservation below that weight lands strictly lower — the stacked
+    // chain cannot collide with the placed reset.
+    let rules = "&a<w<x &[before 1]x<y"
+    let set = try! parseTailoringRules(rules)
+    var col = TailoredCollator(rules: set)
+    // x's primary after the placement: reserve below it and confirm the
+    // slot is taken (a second reservation lands strictly lower).
+    let xPrimary = col.collationElements("x").last!.primary
+    let first = col.reservePosition(level: 1, below: xPrimary)
+    #expect(first != nil)
+    let second = col.reservePosition(level: 1, below: xPrimary)
+    #expect(second != nil)
+    #expect(second! < first!)
+}
