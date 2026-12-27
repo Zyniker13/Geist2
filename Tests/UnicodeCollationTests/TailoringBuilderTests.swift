@@ -514,3 +514,17 @@ import Testing
     col.reservedSlots[[0x65]] = [(level: 1, slot: 2)]
     #expect(col.nextReservedSlot(for: [0x65]) == 1)
 }
+
+@Test func s35_reservedSlotsKeepKeysIndependent() {
+    // Decision 0002: reservedSlots is keyed by the reset key, so two
+    // different `[before 1]` resets record independent positions and
+    // each key's accessor finds only its own.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f &g<h<i &[before 1]i<j")
+    var col = TailoredCollator(rules: set)
+    #expect(col.reservedSlots.count == 2)
+    let eSlot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    let iSlot = col.reservedSlots[col.nfd([0x69])]!.first!.slot
+    #expect(eSlot != iSlot)
+    #expect(col.nextReservedSlot(for: col.nfd([0x65])) == eSlot - 1)
+    #expect(col.nextReservedSlot(for: col.nfd([0x69])) == iSlot - 1)
+}
