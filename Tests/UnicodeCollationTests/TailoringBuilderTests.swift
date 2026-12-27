@@ -1218,3 +1218,13 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForABeforeWithWhitespaceLevel() {
+    // Decision 0002: `[before  1]` (extra whitespace before the level) is
+    // still a valid placement — the parser trims — so it DOES record a
+    // reserved slot. This pins the parser's tolerance.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before  1]e<f")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement?.level == 1)
+    #expect(col.reservedSlots[col.nfd([0x65])] != nil)
+}
