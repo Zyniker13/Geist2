@@ -842,3 +842,15 @@ import Testing
     // And the relation lands one slot above the placed position.
     #expect(col.collationElements("f").last!.primary == slot &+ 1)
 }
+
+@Test func s35_reservedSlotIsTheHighestFreeBelowTheResetString() {
+    // Decision 0002: the reserved slot is the highest FREE slot strictly
+    // below the reset string's primary — nearbyFreePrimaryBelow scans
+    // down and takes the first pair that leaves a gap, so the slot and
+    // the slot above it (the relation's) are both taken.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    #expect(col.usedPrimaries.contains(slot))
+    #expect(col.usedPrimaries.contains(slot &+ 1))
+}
