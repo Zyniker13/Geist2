@@ -43,6 +43,12 @@ extension TailoredCollator {
         reservedPlacement = nil
         // The reset position maps to the current collation elements.
         var current = resetElements(chain)
+        // Remember this chain's reserved slot under its reset key so a
+        // stacked chain running after an unrelated chain still finds the
+        // position it must extend (decision 0002).
+        if let rp = reservedPlacement, !chain.reset.isEmpty {
+            reservedSlots[nfd(chain.reset)] = rp
+        }
         // The current chain's reset key (NFD), for the clamp's chained-rule
         // collision check (fires only when the chain resets a key an
         // earlier chain assigned as a relation).

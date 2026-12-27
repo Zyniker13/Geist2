@@ -311,6 +311,13 @@ public struct TailoredCollator: Sendable {
     /// plain chain, or no `[before N]` at all).
     var reservedPlacement: (level: Int, slot: UInt16)?
 
+    /// The reserved slot of EVERY `[before N]` placement, keyed by the
+    /// chain's reset key (NFD) (decision 0002): `reservedPlacement` is
+    /// cleared per chain, so a stacked chain that runs after an unrelated
+    /// chain still finds the position it must extend. Set by `apply`
+    /// after `resetElements` when the chain's placement reserved a slot.
+    var reservedSlots: [[UInt32]: (level: Int, slot: UInt16)] = [:]
+
     /// true when the current chain fired the insert-between exception (a
     /// plain chain that resets its own previous reset key and builds on
     /// the reset's looked-up position); the clamp's O(table) collision

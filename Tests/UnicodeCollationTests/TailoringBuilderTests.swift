@@ -388,3 +388,22 @@ import Testing
     var col = TailoredCollator(rules: set)
     #expect(col.reservedPlacement == nil)
 }
+
+@Test func s35_reservedSlotsSurviveAnUnrelatedChain() {
+    // Decision 0002: reservedSlots keeps every `[before N]` placement's
+    // reserved position under its reset key, so a stacked chain running
+    // after an unrelated chain (which clears reservedPlacement) still
+    // finds the position it must extend.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f &g<h")
+    var col = TailoredCollator(rules: set)
+    // The plain chain cleared the per-chain record...
+    #expect(col.reservedPlacement == nil)
+    // ...but the reserved position for e is still recorded under its key.
+    #expect(col.reservedSlots.count == 1)
+    let eRecord = col.reservedSlots[col.nfd([0x65])]
+    #expect(eRecord?.level == 1)
+    // The recorded slot is free-below for a stacked chain's next
+    // reservation.
+    let slot = eRecord!.slot
+    #expect(col.reservePosition(level: 1, below: slot) == slot - 1)
+}
