@@ -1095,3 +1095,13 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForAQuaternaryChain() {
+    // Decision 0002: a quaternary-after chain (`&a=e<<<<q`) increments
+    // the reset CE's quaternary; it is not a `[before N]` placement, so
+    // it records no reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d &a=e<<<<q")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
