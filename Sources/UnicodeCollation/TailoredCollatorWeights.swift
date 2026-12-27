@@ -314,6 +314,16 @@ extension TailoredCollator {
         level1Index = nil
         level2Index = nil
         level3Index = nil
+        // The reserved-slot records may also be stale: a renumber shifts
+        // weights at or above `weight`, so a recorded slot at or above
+        // `weight` no longer refers to the same reserved position. Drop
+        // the records at or above the shift point (decision 0002); a
+        // later placement re-records them. Records strictly below the
+        // shift point are untouched and stay.
+        for (key, records) in reservedSlots {
+            reservedSlots[key] = records.filter { $0.slot < weight }
+        }
+        reservedSlots = reservedSlots.filter { !$0.value.isEmpty }
     }
 
     /// Ensure the level indexes are built.

@@ -447,3 +447,16 @@ import Testing
     #expect(second != nil)
     #expect(second! < first!)
 }
+
+@Test func s35_renumberAboveDropsStaleReservedRecords() {
+    // Decision 0002: a renumber shifts weights at or above the shift
+    // point, so reserved-slot records at or above it no longer refer to
+    // the same positions and are dropped (a later placement re-records).
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    #expect(col.reservedSlots.count == 1)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // A renumber AT the recorded slot drops the stale record.
+    col.renumberAbove(slot, level: 1)
+    #expect(col.reservedSlots[col.nfd([0x65])] == nil)
+}
