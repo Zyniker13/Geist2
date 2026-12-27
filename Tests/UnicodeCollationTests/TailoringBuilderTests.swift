@@ -813,3 +813,18 @@ import Testing
     #expect(slot < fPrimary)
     #expect(fPrimary < rootE)
 }
+
+@Test func s35_resetElementsLandAtTheReservedSlot() {
+    // Decision 0002: the reset's elements are placed AT the reserved
+    // slot (the relation increments from it), so the reset string's own
+    // key keeps its root position while the placed elements carry the
+    // reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // The relation (f) carries the reserved slot + 1; the reset string's
+    // root key (e) keeps its root position above both.
+    #expect(col.collationElements("f").last!.primary == slot &+ 1)
+    let rootE = TailoredCollator(rules: try! parseTailoringRules("")).collationElements("e").last!.primary
+    #expect(col.collationElements("e").last!.primary == rootE)
+}
