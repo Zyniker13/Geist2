@@ -433,3 +433,17 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_before3ReservesItsPrimarySlot() {
+    // Decision 0002 step 3: `[before 3]` moves the primary (the shared
+    // level-1 near path), so its placement reserves the reset's primary
+    // slot: a following reservation below it lands strictly lower.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 3]e<<<g")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedPlacement!.slot
+    let first = col.reservePosition(level: 1, below: slot)
+    #expect(first != nil)
+    let second = col.reservePosition(level: 1, below: slot)
+    #expect(second != nil)
+    #expect(second! < first!)
+}
