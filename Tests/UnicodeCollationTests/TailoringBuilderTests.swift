@@ -1181,3 +1181,12 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForABeforeWithNoLevel() {
+    // Decision 0002: `[before]` with no level is not a valid placement
+    // command (the level must follow), so it records no reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d &[before]e<f")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
