@@ -487,3 +487,15 @@ import Testing
     // A key with no recorded reserved position has no next slot.
     #expect(col.nextReservedSlot(for: col.nfd([0x7A])) == nil)
 }
+
+@Test func s35_nextReservedSlotFollowsRenumberInvalidation() {
+    // Decision 0002: the stacked-chain slot accessor reads the recorded
+    // positions, so when a renumber invalidates the record the accessor
+    // returns nil until a later placement re-records it.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    #expect(col.nextReservedSlot(for: col.nfd([0x65])) == slot - 1)
+    col.renumberAbove(slot, level: 1)
+    #expect(col.nextReservedSlot(for: col.nfd([0x65])) == nil)
+}
