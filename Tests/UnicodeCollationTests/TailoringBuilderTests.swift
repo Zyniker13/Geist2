@@ -1125,3 +1125,13 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForAPlainPrimaryChain() {
+    // Decision 0002: a plain primary-after chain (`&a<b`) is the most
+    // common chain form; it is not a `[before N]` placement, so it
+    // records no reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d &a<b")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
