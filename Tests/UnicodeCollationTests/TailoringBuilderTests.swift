@@ -1037,3 +1037,13 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForAnImportCommand() {
+    // Decision 0002: an `[import target]` command pulls in another
+    // tailoring's rules; it is not a `[before N]` placement, so it records
+    // no reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d &[import und]")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
