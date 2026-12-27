@@ -678,3 +678,13 @@ import Testing
     #expect(chain.level == key.level)
     #expect(chain.slot == key.slot)
 }
+
+@Test func s35_logicalPositionChainRecordsNoReservedSlot() {
+    // Decision 0002: a logical-position chain's reset is empty, so it
+    // records no reserved slot (the record belongs to `[before N]`
+    // placements of a reset string).
+    let set = try! parseTailoringRules("&[first primary ignorable]")
+    var col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
