@@ -78,6 +78,11 @@ Two parts of the model are NOT wired, deliberately:
   the two-slot renumber is what makes 1917/1936 and 2257–2281 pass, and the
   naive reservation regressed 971/1917/1936. A dense-path reservation needs a
   design that reserves the reset's slot AND leaves the increment's slot free.
+  Measured (2026-12-27): the level-2 secondary window is dense in EVERY rule
+  set probed (`&a<w<<x`, `&a<<w<<<x`, long tailored chains), so `[before 2]`
+  always takes the renumber branch and the level-2 near-path reservation
+  never fires in practice — the level-2 record is effectively unreachable
+  until the dense path reserves.
 - **Stacked chains do not yet consume reserved positions.** The second chain
   on the same reset key still stacks via `lastRelation`; every re-place
   variant tried (reserved-position anchor, relation-weight anchor, per-rule
