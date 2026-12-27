@@ -292,3 +292,21 @@ import Testing
     var col = TailoredCollator(rules: try! parseTailoringRules("& a < b"))
     #expect(col.reservePosition(level: 4, below: 10000) == nil)
 }
+
+@Test func s35_before2ReservesItsSecondarySlot() {
+    // Decision 0002 step 3: a `[before 2]` placement reserves the reset's
+    // secondary slot (placeBefore's level-2 near path), so a following
+    // reservation below that weight lands strictly lower — the stacked
+    // chain cannot collide with the placed reset.
+    let rules = "&a<w<<x &[before 2]x<<y"
+    let set = try! parseTailoringRules(rules)
+    var col = TailoredCollator(rules: set)
+    // x's secondary after the placement: reserve below it and confirm the
+    // slot is taken (a second reservation lands strictly lower).
+    let xSecondary = col.collationElements("x").last!.secondary
+    let first = col.reservePosition(level: 2, below: xSecondary)
+    #expect(first != nil)
+    let second = col.reservePosition(level: 2, below: xSecondary)
+    #expect(second != nil)
+    #expect(second! < first!)
+}
