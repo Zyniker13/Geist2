@@ -606,3 +606,16 @@ import Testing
     #expect(records.contains { $0.level == 3 && $0.slot == slot &- 5 })
     #expect(!records.contains { $0.level == 1 })
 }
+
+@Test func s35_renumberInvalidationEmptiesTheDictionary() {
+    // Decision 0002: when a key's only reserved records are invalidated,
+    // the key disappears from reservedSlots entirely (the dictionary is
+    // pruned, not left with empty lists).
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    #expect(col.reservedSlots.count == 1)
+    col.renumberAbove(slot, level: 1)
+    #expect(col.reservedSlots.isEmpty)
+    #expect(col.nextReservedSlot(for: col.nfd([0x65])) == nil)
+}
