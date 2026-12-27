@@ -967,3 +967,13 @@ import Testing
     // And NOT under f's (the relation's) key.
     #expect(col.reservedSlots[col.nfd([0x66])] == nil)
 }
+
+@Test func s35_reservedSlotIsNotRecordedForAStarredListChain() {
+    // Decision 0002: a starred-list chain (`& p <<<* P`) applies the
+    // operator per code point; it is not a `[before N]` placement, so it
+    // records no reserved slot.
+    let set = try! parseTailoringRules("&a<b<c<d&p <<<* P")
+    let col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement == nil)
+    #expect(col.reservedSlots.isEmpty)
+}
