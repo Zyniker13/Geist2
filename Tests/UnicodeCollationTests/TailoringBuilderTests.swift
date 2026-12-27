@@ -589,3 +589,20 @@ import Testing
     #expect(col.reservedPlacement == nil)
     #expect(col.reservedSlots.isEmpty)
 }
+
+@Test func s35_renumberInvalidationIsSlotBasedAcrossLevels() {
+    // Decision 0002: renumberAbove filters reserved records by slot only
+    // (the shift point is a weight, not a level), so a renumber at one
+    // level drops records at other levels whose slots fall at or above
+    // the shift point; records strictly below it survive.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    // A level-3 record below the shift point survives a level-1 renumber
+    // at that point; the level-1 record at the shift point does not.
+    col.reservedSlots[col.nfd([0x65])]!.append((level: 3, slot: slot &- 5))
+    col.renumberAbove(slot &- 2, level: 1)
+    let records = col.reservedSlots[col.nfd([0x65])] ?? []
+    #expect(records.contains { $0.level == 3 && $0.slot == slot &- 5 })
+    #expect(!records.contains { $0.level == 1 })
+}
