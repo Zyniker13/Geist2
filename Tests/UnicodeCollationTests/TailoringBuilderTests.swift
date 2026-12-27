@@ -328,3 +328,19 @@ import Testing
     #expect(second != nil)
     #expect(second! < first!)
 }
+
+@Test func s35_reservePositionBounds() {
+    // reservePosition only serves [before N] levels 1...3 and refuses a
+    // zero weight (there is no slot below the minimum).
+    let set = try! parseTailoringRules("&a<w<x")
+    var col = TailoredCollator(rules: set)
+    #expect(col.reservePosition(level: 0, below: 100) == nil)
+    #expect(col.reservePosition(level: 4, below: 100) == nil)
+    #expect(col.reservePosition(level: 1, below: 0) == nil)
+    // A free slot below the weight is returned, and reserving the same
+    // weight again lands strictly lower (the slot is taken).
+    let first = col.reservePosition(level: 1, below: 100)
+    #expect(first == 99)
+    let second = col.reservePosition(level: 1, below: 100)
+    #expect(second == 98)
+}
