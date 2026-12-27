@@ -879,3 +879,15 @@ import Testing
     #expect(records.count == 1)
     #expect(Set(records.map { $0.slot }).count == records.count)
 }
+
+@Test func s35_reservedSlotIsNotTheResetStringsOwnPrimary() {
+    // Decision 0002: the reserved slot is strictly below the reset
+    // string's root primary — the placement moves the reset before the
+    // reset string, so the slot can never be the reset string's own.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    let col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    let rootE = TailoredCollator(rules: try! parseTailoringRules("")).collationElements("e").last!.primary
+    #expect(slot != rootE)
+    #expect(slot < rootE)
+}
