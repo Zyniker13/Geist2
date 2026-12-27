@@ -407,3 +407,18 @@ import Testing
     let slot = eRecord!.slot
     #expect(col.reservePosition(level: 1, below: slot) == slot - 1)
 }
+
+@Test func s35_before3RecordsItsReservedPrimarySlot() {
+    // Decision 0002 step 3: `[before 3]` moves the primary (sharing the
+    // level-1 near path), so it records the slot it reserved the same
+    // way `[before 1]` does.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 3]e<<<g")
+    var col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement?.level == 1)
+    let slot = col.reservedPlacement!.slot
+    // The record is set at level 1 (the shared primary path) and the
+    // slot is where the reset's elements are placed; the `<<<` relation
+    // increments the tertiary, so g lands on the reserved slot itself.
+    #expect(col.collationElements("g").last!.primary == slot)
+    #expect(col.reservePosition(level: 1, below: slot) == slot - 1)
+}
