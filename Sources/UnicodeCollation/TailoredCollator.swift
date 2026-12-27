@@ -303,6 +303,14 @@ public struct TailoredCollator: Sendable {
     /// check fires only when this key is in `relationKeysAssigned`.
     var currentChainReset: [UInt32]?
 
+    /// The slot a `[before N]` placement reserved for its reset, recorded
+    /// at build time (decision 0002): a stacked chain on the same reset
+    /// key places into the NEXT slot of the same reserved position
+    /// instead of re-deriving the placement. Set by `placeBefore`'s near
+    /// paths; nil when the last placement did not reserve (dense path,
+    /// plain chain, or no `[before N]` at all).
+    var reservedPlacement: (level: Int, slot: UInt16)?
+
     /// true when the current chain fired the insert-between exception (a
     /// plain chain that resets its own previous reset key and builds on
     /// the reset's looked-up position); the clamp's O(table) collision

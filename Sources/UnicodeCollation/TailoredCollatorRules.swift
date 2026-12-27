@@ -288,6 +288,7 @@ extension TailoredCollator {
                 // The reset lands exactly here, so marking it taken is
                 // honest; the next reservation lands one slot lower.
                 _ = reservePosition(level: 2, below: near &+ 1)
+                reservedPlacement = (level: 2, slot: near)
                 secTarget = near
             } else {
                 // The window below the reset is dense. Open TWO free slots
@@ -340,6 +341,7 @@ extension TailoredCollator {
             // `resetPrimary` itself and the relation increments above it,
             // and reserving would block legitimate placements.
             _ = reservePosition(level: 1, below: near &+ 1)
+            reservedPlacement = (level: 1, slot: near)
             quad.primary = near
             var result = Array(elements[0...index])
             result[result.count - 1] = quad

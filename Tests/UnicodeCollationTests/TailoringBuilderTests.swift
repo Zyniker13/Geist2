@@ -360,3 +360,22 @@ import Testing
     #expect(second != nil)
     #expect(second! < first!)
 }
+
+@Test func s35_beforePlacementRecordsItsReservedSlot() {
+    // Decision 0002 step 3: a `[before N]` placement records the slot it
+    // reserved (reservedPlacement) so a stacked chain on the same reset
+    // key can take the next slot of the same reserved position. The dense
+    // path does not reserve, so the recording rule set's window below the
+    // reset is not dense.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f")
+    var col = TailoredCollator(rules: set)
+    #expect(col.reservedPlacement?.level == 1)
+    let slot = col.reservedPlacement!.slot
+    // The reset string keeps its root weight in the table; the reserved
+    // slot is where its elements are placed, and the relation's increment
+    // lands one slot above the reserved slot.
+    #expect(col.collationElements("f").last!.primary == slot &+ 1)
+    // The slot below the reserved one is free for the stacked chain's
+    // next reservation.
+    #expect(col.reservePosition(level: 1, below: slot) == slot - 1)
+}
