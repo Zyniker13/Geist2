@@ -729,3 +729,14 @@ import Testing
     #expect(col.compare("f", "e", strength: .primary) == .orderedAscending)
     #expect(col.compare("g", "e", strength: .primary) == .orderedAscending)
 }
+
+@Test func s35_reservedSlotSurvivesPlainChainsOnOtherKeys() {
+    // Decision 0002: a reserved position survives plain chains on other
+    // reset keys — the per-key record is only cleared for the chain that
+    // holds it, and unrelated chains neither record nor invalidate it.
+    let set = try! parseTailoringRules("&a<b<c<d&e &[before 1]e<f &g<h &i<j &k<l")
+    var col = TailoredCollator(rules: set)
+    let slot = col.reservedSlots[col.nfd([0x65])]!.first!.slot
+    #expect(col.nextReservedSlot(for: col.nfd([0x65])) == slot - 1)
+    #expect(col.usedPrimaries.contains(slot))
+}
